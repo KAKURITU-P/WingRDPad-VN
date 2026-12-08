@@ -88,10 +88,6 @@ class MousePadView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
     }
-    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.key_text_muted)
-        textAlign = Paint.Align.CENTER
-    }
     private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.5f * density
@@ -136,24 +132,11 @@ class MousePadView @JvmOverloads constructor(
 
         titlePaint.textSize = minOf(30f * density, stripTop * 0.09f)
             .coerceAtLeast(16f * density)
-        hintPaint.textSize = minOf(13f * density, stripTop * 0.045f)
-            .coerceAtLeast(9f * density)
 
         val centerX = width / 2f
-        val lines = listOf(
-            "ドラッグ: 移動 / タップ: 左クリック",
-            "2本指タップ: 右クリック",
-            "2本指ドラッグ: スクロール",
-        )
-        val titleY = stripTop * 0.34f
+        val titleY = stripTop / 2f -
+            (titlePaint.descent() + titlePaint.ascent()) / 2f
         canvas.drawText("TRACKPAD", centerX, titleY, titlePaint)
-
-        val hintLineHeight = hintPaint.textSize * 1.55f
-        var y = titleY + hintPaint.textSize * 2.2f
-        for (line in lines) {
-            canvas.drawText(line, centerX, y, hintPaint)
-            y += hintLineHeight
-        }
     }
 
     private fun moveAreaBottom(): Float =

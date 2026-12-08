@@ -196,7 +196,6 @@ class MainActivity : Activity() {
         btnSave = HoldProgressButton(this).apply {
             label = getString(R.string.btn_save)
             labelTextSizeSp = 15f
-            hint = getString(R.string.hold_hint)
             fillStartColor = color(R.color.btn_save_progress)
             fillEndColor = color(R.color.btn_save_progress_end)
             onComplete = { sendKeySequence(KeyEntry.Action.SAVE) }
@@ -205,7 +204,6 @@ class MainActivity : Activity() {
         btnLoad = HoldProgressButton(this).apply {
             label = getString(R.string.btn_load)
             labelTextSizeSp = 15f
-            hint = getString(R.string.hold_hint)
             fillStartColor = color(R.color.btn_load_progress)
             fillEndColor = color(R.color.btn_load_progress_end)
             onComplete = { sendKeySequence(KeyEntry.Action.LOAD) }
@@ -217,21 +215,23 @@ class MainActivity : Activity() {
             setOnClickListener { setMouseMode(!mouseMode) }
         }
 
+        val buttonParams = {
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
+            ).apply {
+                marginStart = dp(3)
+                marginEnd = dp(3)
+                topMargin = dp(4)
+                bottomMargin = dp(4)
+            }
+        }
         statusBar.addView(statusText, LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.MATCH_PARENT, 0.32f
         ))
-        statusBar.addView(btnSettings, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
-        ))
-        statusBar.addView(btnSave, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
-        ).apply { marginStart = dp(3); marginEnd = dp(3); topMargin = dp(4); bottomMargin = dp(4) })
-        statusBar.addView(btnLoad, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
-        ).apply { marginStart = dp(3); marginEnd = dp(3); topMargin = dp(4); bottomMargin = dp(4) })
-        statusBar.addView(btnMouse, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
-        ))
+        statusBar.addView(btnSettings, buttonParams())
+        statusBar.addView(btnSave, buttonParams())
+        statusBar.addView(btnLoad, buttonParams())
+        statusBar.addView(btnMouse, buttonParams())
 
         mainColumn.addView(statusBar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.18f
@@ -747,7 +747,7 @@ class MainActivity : Activity() {
     private fun dpF(value: Int): Float = value * resources.displayMetrics.density
 
     /** WingRDP Input 風のフラットなキー外観を適用する。 */
-    private fun styleKeyButton(button: Button, textSizeSp: Float = 13f) {
+    private fun styleKeyButton(button: Button, textSizeSp: Float = 15f) {
         button.isAllCaps = false
         button.textSize = textSizeSp
         button.setTextColor(color(R.color.key_text))
