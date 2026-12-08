@@ -36,10 +36,12 @@ class MainActivity : Activity() {
     private lateinit var mousePadView: MousePadView
     private lateinit var settingsScreen: SettingsScreen
 
+    private lateinit var btnPreset: Button
     private lateinit var btnSettings: Button
     private lateinit var btnSave: HoldProgressButton
     private lateinit var btnLoad: HoldProgressButton
     private lateinit var btnMouse: Button
+    private lateinit var btnEsc: VnActionButton
     private lateinit var btnAuto: VnActionButton
     private lateinit var btnBacklog: BacklogButton
     private lateinit var btnForward: VnActionButton
@@ -187,6 +189,13 @@ class MainActivity : Activity() {
             )
         }
 
+        btnPreset = Button(this).apply {
+            styleKeyButton(this, textSizeSp = 12f)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setOnClickListener { showPresetPicker() }
+        }
+
         btnSettings = Button(this).apply {
             text = getString(R.string.btn_settings)
             styleKeyButton(this)
@@ -226,15 +235,25 @@ class MainActivity : Activity() {
             }
         }
         statusBar.addView(statusDot, LinearLayout.LayoutParams(
-            dp(40), ViewGroup.LayoutParams.MATCH_PARENT
+            dp(32), ViewGroup.LayoutParams.MATCH_PARENT
         ))
+        statusBar.addView(btnPreset, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f
+        ).apply {
+            marginStart = dp(3)
+            marginEnd = dp(3)
+            topMargin = dp(4)
+            bottomMargin = dp(4)
+        })
         statusBar.addView(btnSettings, buttonParams())
         statusBar.addView(btnSave, buttonParams())
         statusBar.addView(btnLoad, buttonParams())
         statusBar.addView(btnMouse, buttonParams())
 
+        updatePresetButtonLabel()
+
         mainColumn.addView(statusBar, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.18f
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.14f
         ))
     }
 
@@ -249,6 +268,13 @@ class MainActivity : Activity() {
 
         val leftColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+        }
+
+        btnEsc = VnActionButton(this).apply {
+            label = getString(R.string.btn_esc)
+            labelTextSizeSp = 18f
+            accentColor = color(R.color.text_muted)
+            onTrigger = { sendEsc() }
         }
 
         btnAuto = VnActionButton(this).apply {
@@ -266,9 +292,13 @@ class MainActivity : Activity() {
             onScroll = { dy -> padClient.send(EventJson.scroll(0, dy)) }
         }
 
+        // ESC とオートは縦幅を半分にし、バックログを残りの領域に広げる
+        leftColumn.addView(btnEsc, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.5f
+        ).apply { setMargins(dp(5), dp(5), dp(3), dp(2)) })
         leftColumn.addView(btnAuto, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ).apply { setMargins(dp(5), dp(5), dp(3), dp(3)) })
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.5f
+        ).apply { setMargins(dp(5), dp(2), dp(3), dp(3)) })
         leftColumn.addView(btnBacklog, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ).apply { setMargins(dp(5), dp(3), dp(3), dp(5)) })
@@ -321,7 +351,7 @@ class MainActivity : Activity() {
         ))
 
         mainColumn.addView(contentArea, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.82f
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.86f
         ))
     }
 
@@ -423,6 +453,12 @@ class MainActivity : Activity() {
                 ext = modifier.isExtended,
             ))
         }
+    }
+
+    /** Esc キー（Set-1 スキャンコード 0x01）を単発送信する。 */
+    private fun sendEsc() {
+        padClient.send(EventJson.key(sc = 0x01, down = true))
+        padClient.send(EventJson.key(sc = 0x01, down = false))
     }
 
     private fun sendMouseAction(action: KeyEntry.MouseAction) {
@@ -541,6 +577,29 @@ class MainActivity : Activity() {
         persistPresets()
     }
 
+    /** ステータスバーのプリセットボタンへ現在のプリセット名を表示する。 */
+    private fun updatePresetButtonLabel() {
+        if (!::btnPreset.isInitialized) return
+        btnPreset.text = "$activePreset ▾"
+        btnPreset.contentDescription =
+            getString(R.string.settings_presets) + ": " + activePreset
+    }
+
+    /** プリセットをその場で切り替えるダイアログを表示する。 */
+    private fun showPresetPicker() {
+        val names = presets.keys.toList()
+        if (names.isEmpty()) return
+        val checked = names.indexOf(activePreset).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_presets)
+            .setSingleChoiceItems(names.toTypedArray(), checked) { dialog, which ->
+                selectPreset(names[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun selectPreset(name: String) {
         val mappings = presets[name] ?: return
         if (name == activePreset) return
@@ -550,6 +609,7 @@ class MainActivity : Activity() {
         saveMappings()
         persistPresets()
         updateMappingLabels()
+        updatePresetButtonLabel()
         settingsScreen.setAllMappings(actionMappings)
         settingsScreen.setPresets(presets.keys.toList(), activePreset)
         Toast.makeText(this, "プリセット「$name」を適用しました", Toast.LENGTH_SHORT).show()
@@ -577,6 +637,7 @@ class MainActivity : Activity() {
                         persistPresets()
                         saveMappings()
                         settingsScreen.setPresets(presets.keys.toList(), activePreset)
+                        updatePresetButtonLabel()
                         toast(getString(R.string.settings_preset_created, name))
                     }
                 }
@@ -614,6 +675,7 @@ class MainActivity : Activity() {
                         activePreset = name
                         persistPresets()
                         settingsScreen.setPresets(presets.keys.toList(), activePreset)
+                        updatePresetButtonLabel()
                         toast(getString(R.string.settings_preset_renamed))
                     }
                 }
@@ -646,6 +708,7 @@ class MainActivity : Activity() {
         updateMappingLabels()
         settingsScreen.setAllMappings(actionMappings)
         settingsScreen.setPresets(presets.keys.toList(), activePreset)
+        updatePresetButtonLabel()
         toast(getString(R.string.settings_preset_deleted))
     }
 

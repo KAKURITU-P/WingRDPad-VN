@@ -8,6 +8,7 @@
     <string name="btn_settings">設定</string>
     <string name="btn_mouse">マウス</string>
     <string name="btn_auto">オート</string>
+    <string name="btn_esc">ESC</string>
     <string name="btn_backlog">バックログ</string>
     <string name="btn_forward">送り</string>
 
