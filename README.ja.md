@@ -116,7 +116,7 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 
 ## インストールと使い方
 
-1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.2) から `WingRDPad-VN.apk` をダウンロードします
+1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.1) から `WingRDPad-VN.apk` をダウンロードします
 2. Android 端末にインストールします
 3. WingRDP Display を起動し、RDP セッションを接続します
 4. WingRDPad VN を起動します
