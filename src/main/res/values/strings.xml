@@ -25,6 +25,25 @@
     <string name="settings_import">インポート</string>
     <string name="settings_reset">初期化</string>
     <string name="settings_reset_confirm">すべての割り当てを既定値に戻しますか？</string>
+
+    <!-- Presets -->
+    <string name="settings_presets">プリセット</string>
+    <string name="settings_preset_new">新規</string>
+    <string name="settings_preset_rename">名前変更</string>
+    <string name="settings_preset_delete">削除</string>
+    <string name="settings_preset_hint">選択中のプリセットへ自動保存されます。「新規」は現在の割り当てを複製して作成します。</string>
+    <string name="settings_preset_new_title">プリセットを新規作成</string>
+    <string name="settings_preset_rename_title">プリセット名を変更</string>
+    <string name="settings_preset_delete_title">プリセットを削除</string>
+    <string name="settings_preset_delete_confirm">「%1$s」を削除しますか？</string>
+    <string name="settings_preset_name_hint">プリセット名</string>
+    <string name="settings_preset_name_required">名前を入力してください</string>
+    <string name="settings_preset_name_exists">同じ名前のプリセットがあります</string>
+    <string name="settings_preset_last">プリセットは最低1つ必要です</string>
+    <string name="settings_preset_created">プリセット「%1$s」を作成しました</string>
+    <string name="settings_preset_renamed">プリセット名を変更しました</string>
+    <string name="settings_preset_deleted">プリセットを削除しました</string>
+    <string name="settings_preset_default_name">プリセット %1$d</string>
     <string name="settings_text_hint">A-Z / 0-9</string>
     <string name="action_save">セーブ</string>
     <string name="action_load">ロード</string>

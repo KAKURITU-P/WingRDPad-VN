@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -50,6 +51,9 @@ class MainActivity : Activity() {
 
     companion object {
         const val PREFS_KEY = "key_mappings"
+        private const val PREFS_KEY_PRESETS = "key_presets"
+        private const val PREFS_KEY_ACTIVE_PRESET = "active_preset"
+        private const val DEFAULT_PRESET_NAME = "既定"
         private const val PREFS_NAME = "settings"
         private const val TAG = "WingRDPad-VN/MainActivity"
         private const val REQUEST_IMPORT_JSON = 1001
@@ -58,12 +62,17 @@ class MainActivity : Activity() {
     private lateinit var padClient: PadClient
     private val actionMappings = mutableMapOf<KeyEntry.Action, ActionMapping>()
 
+    /** 名前付きプリセット（登録順を保持する）。 */
+    private val presets = LinkedHashMap<String, Map<KeyEntry.Action, ActionMapping>>()
+    private var activePreset: String = DEFAULT_PRESET_NAME
+
     // ==================== Lifecycle ====================
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         loadMappings()
+        loadPresets()
 
         rootFrame = FrameLayout(this)
 
@@ -82,6 +91,7 @@ class MainActivity : Activity() {
                 override fun onMappingChanged(action: KeyEntry.Action, mapping: ActionMapping) {
                     actionMappings[action] = mapping
                     saveMappings()
+                    saveActivePreset()
                     updateMappingLabels()
                 }
 
@@ -89,14 +99,24 @@ class MainActivity : Activity() {
                     actionMappings.clear()
                     actionMappings.putAll(settingsScreen.getAllMappings())
                     saveMappings()
+                    saveActivePreset()
                     updateMappingLabels()
                 }
 
                 override fun onExportJson(json: String) = showExportDialog(json)
 
                 override fun onImportJsonRequested() = pickImportFile()
+
+                override fun onPresetSelected(name: String) = selectPreset(name)
+
+                override fun onPresetCreateRequested() = showCreatePresetDialog()
+
+                override fun onPresetRenameRequested() = showRenamePresetDialog()
+
+                override fun onPresetDeleteRequested() = confirmDeletePreset()
             }
             setAllMappings(actionMappings)
+            setPresets(presets.keys.toList(), activePreset)
         }
 
         rootFrame.addView(mainColumn, FrameLayout.LayoutParams(
@@ -422,15 +442,7 @@ class MainActivity : Activity() {
         val json = prefs.getString(PREFS_KEY, null)
         if (json != null) {
             try {
-                val obj = org.json.JSONObject(json)
-                for (action in KeyEntry.Action.values()) {
-                    val actionObj = obj.optJSONObject(action.key())
-                    actionMappings[action] = if (actionObj != null) {
-                        ActionMapping.fromJson(actionObj)
-                    } else {
-                        ActionMapping.defaultFor(action)
-                    }
-                }
+                actionMappings.putAll(parseMappings(org.json.JSONObject(json)))
                 return
             } catch (_: Exception) {
                 Log.w(TAG, "Failed to parse saved mappings; using defaults")
@@ -443,12 +455,213 @@ class MainActivity : Activity() {
 
     private fun saveMappings() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(PREFS_KEY, mappingsToJson(actionMappings).toString()).apply()
+    }
+
+    private fun mappingsToJson(
+        mappings: Map<KeyEntry.Action, ActionMapping>,
+    ): org.json.JSONObject {
         val obj = org.json.JSONObject()
         for (action in KeyEntry.Action.values()) {
-            val mapping = actionMappings[action] ?: ActionMapping.defaultFor(action)
+            val mapping = mappings[action] ?: ActionMapping.defaultFor(action)
             obj.put(action.key(), ActionMapping.toJson(mapping))
         }
-        prefs.edit().putString(PREFS_KEY, obj.toString()).apply()
+        return obj
+    }
+
+    private fun parseMappings(obj: org.json.JSONObject): Map<KeyEntry.Action, ActionMapping> {
+        val result = LinkedHashMap<KeyEntry.Action, ActionMapping>()
+        for (action in KeyEntry.Action.values()) {
+            val actionObj = obj.optJSONObject(action.key())
+            result[action] = if (actionObj != null) {
+                ActionMapping.fromJson(actionObj)
+            } else {
+                ActionMapping.defaultFor(action)
+            }
+        }
+        return result
+    }
+
+    // ==================== Presets ====================
+
+    /**
+     * 保存済みプリセットを読み込み、選択中プリセットの割り当てを適用する。
+     * 旧バージョン（プリセット未保存）は現在の割り当てを「既定」として登録する。
+     */
+    private fun loadPresets() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(PREFS_KEY_PRESETS, null)
+        if (raw != null) {
+            try {
+                val obj = org.json.JSONObject(raw)
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val name = keys.next()
+                    val presetObj = obj.optJSONObject(name) ?: continue
+                    presets[name] = parseMappings(presetObj)
+                }
+            } catch (_: Exception) {
+                Log.w(TAG, "Failed to parse presets; using current mappings")
+            }
+        }
+        if (presets.isEmpty()) {
+            presets[DEFAULT_PRESET_NAME] = actionMappings.toMap()
+        }
+        val savedActive = prefs.getString(PREFS_KEY_ACTIVE_PRESET, null)
+        activePreset = if (savedActive != null && presets.containsKey(savedActive)) {
+            savedActive
+        } else {
+            presets.keys.first()
+        }
+        presets[activePreset]?.let {
+            actionMappings.clear()
+            actionMappings.putAll(it)
+        }
+        persistPresets()
+        saveMappings()
+        Log.d(TAG, "Loaded ${presets.size} preset(s); active=$activePreset")
+    }
+
+    /** プリセット一覧と選択中プリセット名を永続化する。 */
+    private fun persistPresets() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val obj = org.json.JSONObject()
+        for ((name, mappings) in presets) {
+            obj.put(name, mappingsToJson(mappings))
+        }
+        prefs.edit()
+            .putString(PREFS_KEY_PRESETS, obj.toString())
+            .putString(PREFS_KEY_ACTIVE_PRESET, activePreset)
+            .apply()
+    }
+
+    /** 現在の割り当てを選択中プリセットへ自動保存する。 */
+    private fun saveActivePreset() {
+        presets[activePreset] = actionMappings.toMap()
+        persistPresets()
+    }
+
+    private fun selectPreset(name: String) {
+        val mappings = presets[name] ?: return
+        if (name == activePreset) return
+        activePreset = name
+        actionMappings.clear()
+        actionMappings.putAll(mappings)
+        saveMappings()
+        persistPresets()
+        updateMappingLabels()
+        settingsScreen.setAllMappings(actionMappings)
+        settingsScreen.setPresets(presets.keys.toList(), activePreset)
+        Toast.makeText(this, "プリセット「$name」を適用しました", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showCreatePresetDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.settings_preset_name_hint)
+            setText(defaultPresetName())
+            setSelection(text.length)
+            setSingleLine()
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_preset_new_title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                when {
+                    name.isEmpty() -> toast(getString(R.string.settings_preset_name_required))
+                    presets.containsKey(name) -> toast(getString(R.string.settings_preset_name_exists))
+                    else -> {
+                        // 現在の割り当てを複製して新規プリセットにする
+                        presets[name] = actionMappings.toMap()
+                        activePreset = name
+                        persistPresets()
+                        saveMappings()
+                        settingsScreen.setPresets(presets.keys.toList(), activePreset)
+                        toast(getString(R.string.settings_preset_created, name))
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showRenamePresetDialog() {
+        val current = activePreset
+        val input = EditText(this).apply {
+            hint = getString(R.string.settings_preset_name_hint)
+            setText(current)
+            setSelection(text.length)
+            setSingleLine()
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_preset_rename_title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                when {
+                    name.isEmpty() -> toast(getString(R.string.settings_preset_name_required))
+                    name == current -> Unit
+                    presets.containsKey(name) -> toast(getString(R.string.settings_preset_name_exists))
+                    else -> {
+                        // 登録順を保ったまま名前を差し替える
+                        val rebuilt =
+                            LinkedHashMap<String, Map<KeyEntry.Action, ActionMapping>>()
+                        for ((key, value) in presets) {
+                            rebuilt[if (key == current) name else key] = value
+                        }
+                        presets.clear()
+                        presets.putAll(rebuilt)
+                        activePreset = name
+                        persistPresets()
+                        settingsScreen.setPresets(presets.keys.toList(), activePreset)
+                        toast(getString(R.string.settings_preset_renamed))
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmDeletePreset() {
+        if (presets.size <= 1) {
+            toast(getString(R.string.settings_preset_last))
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_preset_delete_title)
+            .setMessage(getString(R.string.settings_preset_delete_confirm, activePreset))
+            .setPositiveButton(R.string.settings_preset_delete) { _, _ -> deleteActivePreset() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun deleteActivePreset() {
+        presets.remove(activePreset)
+        activePreset = presets.keys.first()
+        val mappings = presets[activePreset] ?: return
+        actionMappings.clear()
+        actionMappings.putAll(mappings)
+        saveMappings()
+        persistPresets()
+        updateMappingLabels()
+        settingsScreen.setAllMappings(actionMappings)
+        settingsScreen.setPresets(presets.keys.toList(), activePreset)
+        toast(getString(R.string.settings_preset_deleted))
+    }
+
+    /** 重複しない既定のプリセット名を生成する。 */
+    private fun defaultPresetName(): String {
+        var index = presets.size + 1
+        var name: String
+        do {
+            name = getString(R.string.settings_preset_default_name, index)
+            index++
+        } while (presets.containsKey(name))
+        return name
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     // ==================== JSON Export/Import ====================

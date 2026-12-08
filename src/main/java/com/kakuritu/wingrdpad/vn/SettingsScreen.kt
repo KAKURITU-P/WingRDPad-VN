@@ -43,6 +43,10 @@ class SettingsScreen @JvmOverloads constructor(
         fun onAllMappingsUpdated()
         fun onExportJson(json: String)
         fun onImportJsonRequested()
+        fun onPresetSelected(name: String)
+        fun onPresetCreateRequested()
+        fun onPresetRenameRequested()
+        fun onPresetDeleteRequested()
     }
 
     private class SlotViews(
@@ -64,6 +68,11 @@ class SettingsScreen @JvmOverloads constructor(
         context.getString(R.string.key_type_text),
     ) + systemOptions.drop(1).map { it.label }
     private val density = resources.displayMetrics.density
+
+    private lateinit var presetSpinner: Spinner
+    private var presetNames: List<String> = emptyList()
+    private var activePresetName: String = ""
+    private var presetUpdating = false
 
     private val cardColor = ContextCompat.getColor(context, R.color.surface)
     private val borderColor = ContextCompat.getColor(context, R.color.border)
@@ -97,6 +106,21 @@ class SettingsScreen @JvmOverloads constructor(
     fun refreshUI() {
         for (action in KeyEntry.Action.values()) {
             populateAction(action, actionMappings[action] ?: ActionMapping.defaultFor(action))
+        }
+    }
+
+    /** プリセット一覧と選択中プリセットを反映する。 */
+    fun setPresets(names: List<String>, active: String) {
+        if (!::presetSpinner.isInitialized) return
+        presetUpdating = true
+        try {
+            presetNames = names
+            activePresetName = active
+            presetSpinner.adapter = stringAdapter(names)
+            val index = names.indexOf(active).coerceAtLeast(0)
+            presetSpinner.setSelection(index, false)
+        } finally {
+            presetUpdating = false
         }
     }
 
@@ -169,6 +193,10 @@ class SettingsScreen @JvmOverloads constructor(
             orientation = LinearLayout.VERTICAL
         }
 
+        content.addView(buildPresetCard(), LinearLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
+
         val buttonRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
         }
@@ -203,6 +231,79 @@ class SettingsScreen @JvmOverloads constructor(
             LayoutParams.MATCH_PARENT, 0, 1f
         ))
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    /** プリセットの選択・新規・名前変更・削除。 */
+    private fun buildPresetCard(): LinearLayout {
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = boxBackground(cardColor)
+        }
+
+        card.addView(TextView(context).apply {
+            text = context.getString(R.string.settings_presets)
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(context, R.color.label))
+            setPadding(0, 0, 0, dp(4))
+        })
+
+        presetSpinner = Spinner(context, Spinner.MODE_DROPDOWN).apply {
+            adapter = stringAdapter(emptyList())
+            background = boxBackground()
+            setPadding(dp(10), dp(8), dp(24), dp(8))
+            minimumHeight = dp(44)
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parentView: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long,
+                ) {
+                    if (presetUpdating) return
+                    val name = presetNames.getOrNull(position) ?: return
+                    if (name == activePresetName) return
+                    activePresetName = name
+                    listener?.onPresetSelected(name)
+                }
+
+                override fun onNothingSelected(parentView: AdapterView<*>?) {}
+            }
+        }
+        card.addView(presetSpinner, LinearLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+        ))
+
+        val buttons = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        buttons.addView(makeSmallButton(context.getString(R.string.settings_preset_new)) {
+            listener?.onPresetCreateRequested()
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginEnd = dp(4)
+        })
+        buttons.addView(makeSmallButton(context.getString(R.string.settings_preset_rename)) {
+            listener?.onPresetRenameRequested()
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(4)
+            marginEnd = dp(4)
+        })
+        buttons.addView(makeSmallButton(context.getString(R.string.settings_preset_delete)) {
+            listener?.onPresetDeleteRequested()
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(4)
+        })
+        card.addView(buttons)
+
+        card.addView(TextView(context).apply {
+            text = context.getString(R.string.settings_preset_hint)
+            textSize = 11f
+            setTextColor(ContextCompat.getColor(context, R.color.text_hint))
+            setPadding(0, dp(6), 0, 0)
+        })
+
+        return card
     }
 
     /** WingRDP 標準のセカンダリボタン。 */
