@@ -56,6 +56,7 @@ class MainActivity : Activity() {
         private const val PREFS_KEY_PRESETS = "key_presets"
         private const val PREFS_KEY_ACTIVE_PRESET = "active_preset"
         private const val PREFS_KEY_BUILTIN_SEEDED = "builtin_presets_seeded_v1"
+        private const val PREFS_KEY_BUILTIN_VERSION = "builtin_presets_version"
         private const val DEFAULT_PRESET_NAME = "既定"
         private const val PREFS_NAME = "settings"
         private const val TAG = "WingRDPad-VN/MainActivity"
@@ -409,10 +410,12 @@ class MainActivity : Activity() {
         btnBacklog.mappingText = KeyCatalog.mappingSummary(
             this, actionMappings[KeyEntry.Action.BACKLOG]
         )
-        btnBacklog.flickMode = actionMappings[KeyEntry.Action.BACKLOG]
+        val backlogHasPageKey = actionMappings[KeyEntry.Action.BACKLOG]
             ?.entries
             ?.any { it.isExtended && (it.systemKeyCode == 0x49 || it.systemKeyCode == 0x51) }
             ?: false
+        btnBacklog.flickMode =
+            activePreset in setOf("サノバウィッチ", "天神乱漫") || backlogHasPageKey
         btnForward.mappingText = KeyCatalog.mappingSummary(
             this, actionMappings[KeyEntry.Action.FORWARD]
         )
@@ -645,16 +648,74 @@ class MainActivity : Activity() {
         Log.d(TAG, "Loaded ${presets.size} preset(s); active=$activePreset")
     }
 
-    /** 作品別ビルトインプリセットを初回だけ登録する（削除済みの場合は再追加しない）。 */
+    /** 作品別ビルトインプリセットを登録／差し替えする（削除済みの場合は再追加しない）。 */
     private fun seedBuiltinPresets(prefs: SharedPreferences) {
-        if (prefs.getBoolean(PREFS_KEY_BUILTIN_SEEDED, false)) return
-        for ((name, mappings) in builtinPresets()) {
-            if (!presets.containsKey(name)) presets[name] = mappings
+        val storedVersion = maxOf(
+            prefs.getInt(PREFS_KEY_BUILTIN_VERSION, 0),
+            if (prefs.getBoolean(PREFS_KEY_BUILTIN_SEEDED, false)) 1 else 0,
+        )
+        if (storedVersion >= 2) return
+        val builtins = builtinPresets()
+        if (storedVersion == 1) {
+            val oldBuiltins = oldBuiltinPresets()
+            for ((name, mappings) in builtins) {
+                val current = presets[name]
+                if (current == null || current == oldBuiltins[name]) {
+                    presets[name] = mappings
+                }
+            }
+        } else {
+            for ((name, mappings) in builtins) {
+                if (!presets.containsKey(name)) presets[name] = mappings
+            }
         }
-        prefs.edit().putBoolean(PREFS_KEY_BUILTIN_SEEDED, true).apply()
+        prefs.edit()
+            .putInt(PREFS_KEY_BUILTIN_VERSION, 2)
+            .putBoolean(PREFS_KEY_BUILTIN_SEEDED, true)
+            .apply()
     }
 
     private fun builtinPresets(): Map<String, Map<KeyEntry.Action, ActionMapping>> {
+        fun text(value: String) = KeyEntry(textKey = value)
+        fun system(sc: Int, ext: Boolean = false) =
+            KeyEntry(systemKeyCode = sc, isExtended = ext)
+        fun mouse(action: KeyEntry.MouseAction) = KeyEntry(mouseAction = action)
+        fun mapping(vararg entries: KeyEntry) = ActionMapping(entries.toList())
+
+        val enter = system(0x1C)
+        val f1 = system(0x3B)
+        val f4 = system(0x41)
+        val leftClick = mouse(KeyEntry.MouseAction.LEFT_CLICK)
+        val wheelUp = mouse(KeyEntry.MouseAction.WHEEL_UP)
+
+        // 各アクションは代表キー1つだけにする（資料の「/」は両押しではなく選択肢）
+        return linkedMapOf(
+            "サノバウィッチ" to mapOf(
+                KeyEntry.Action.SAVE to mapping(text("S")),
+                KeyEntry.Action.LOAD to mapping(text("L")),
+                KeyEntry.Action.AUTO to mapping(text("A")),
+                KeyEntry.Action.BACKLOG to mapping(text("R")),
+                KeyEntry.Action.FORWARD to mapping(enter),
+            ),
+            "天神乱漫" to mapOf(
+                KeyEntry.Action.SAVE to mapping(text("S")),
+                KeyEntry.Action.LOAD to mapping(text("L")),
+                KeyEntry.Action.AUTO to mapping(text("A")),
+                KeyEntry.Action.BACKLOG to mapping(text("R")),
+                KeyEntry.Action.FORWARD to mapping(leftClick),
+            ),
+            "ティンクル☆くるせいだーす" to mapOf(
+                KeyEntry.Action.SAVE to mapping(f1),
+                KeyEntry.Action.LOAD to mapping(f4),
+                KeyEntry.Action.AUTO to mapping(),
+                KeyEntry.Action.BACKLOG to mapping(wheelUp),
+                KeyEntry.Action.FORWARD to mapping(leftClick),
+            ),
+        )
+    }
+
+    /** V1.0.1 の複数キー割り当て（移行判定用に保持）。 */
+    private fun oldBuiltinPresets(): Map<String, Map<KeyEntry.Action, ActionMapping>> {
         fun text(value: String) = KeyEntry(textKey = value)
         fun system(sc: Int, ext: Boolean = false) =
             KeyEntry(systemKeyCode = sc, isExtended = ext)

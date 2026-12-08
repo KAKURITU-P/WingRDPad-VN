@@ -116,7 +116,7 @@ Entry formats:
 
 ## Installation and usage
 
-1. Download `WingRDPad-VN.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.1)
+1. Download `WingRDPad-VN.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.2)
 2. Install it on your Android device
 3. Start WingRDP Display and connect an RDP session
 4. Start WingRDPad VN
