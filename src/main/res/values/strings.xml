@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WingRDPad\n[ForVN]</string>
+    <string name="app_name">WingRDPad\n[1.For VN]</string>
 
     <!-- Button labels -->
     <string name="btn_save">セーブ</string>
