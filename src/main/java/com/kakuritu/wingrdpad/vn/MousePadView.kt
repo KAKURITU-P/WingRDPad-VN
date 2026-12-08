@@ -21,7 +21,6 @@ import kotlin.math.hypot
  * - 1 本指長押し: 左ボタン押下（ドラッグ可）、離すと解放
  * - 2 本指タップ: 右クリック
  * - 2 本指ドラッグ: スクロール
- * - 右端のスクロール帯: 1 本指でスクロール
  * - 下部のボタン: 左 / 右クリック（押しっぱなしでドラッグ可）
  */
 class MousePadView @JvmOverloads constructor(
@@ -39,7 +38,6 @@ class MousePadView @JvmOverloads constructor(
     private enum class Gesture {
         IDLE,
         MOVE,
-        SCROLL,
         TWO_FINGER_SCROLL,
         BUTTON_LEFT,
         BUTTON_RIGHT,
@@ -87,14 +85,6 @@ class MousePadView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
     }
-    private val scrollPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.touch_handle)
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
-    private val scrollAreaPaint = Paint().apply {
-        color = ContextCompat.getColor(context, R.color.touch_scroll)
-    }
     private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.5f * density
@@ -125,18 +115,12 @@ class MousePadView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
         val stripTop = moveAreaBottom()
-        val sLeft = scrollLeft()
-
-        // 右端のスクロール帯（WingRDP Input 標準）
-        canvas.drawRect(sLeft, 0f, width.toFloat(), height.toFloat(), scrollAreaPaint)
-        canvas.drawLine(sLeft, 0f, sLeft, height.toFloat(), dividerPaint)
-
-        drawButtonStrip(canvas, stripTop, sLeft)
+        drawButtonStrip(canvas, stripTop)
 
         // 移動エリアのガイド（円形リング）
-        val moveCenterX = sLeft / 2f
+        val moveCenterX = width / 2f
         val moveCenterY = stripTop / 2f
-        val radius = minOf(sLeft, stripTop) * 0.30f
+        val radius = minOf(width.toFloat(), stripTop) * 0.30f
         if (radius > 0f) {
             canvas.drawCircle(moveCenterX, moveCenterY, radius, ringPaint)
         }
@@ -148,23 +132,10 @@ class MousePadView @JvmOverloads constructor(
             centeredBaseline(moveCenterY, guidePaint),
             guidePaint,
         )
-
-        scrollPaint.textSize = minOf(14f * density, (width - sLeft) * 0.30f)
-            .coerceAtLeast(9f * density)
-        canvas.drawText(
-            "SCROLL",
-            (sLeft + width) / 2f,
-            centeredBaseline(height / 2f, scrollPaint),
-            scrollPaint,
-        )
     }
 
     private fun moveAreaBottom(): Float =
         (height - buttonStripHeightPx).coerceAtLeast(0f)
-
-    private fun scrollLeft(): Float = width * (1f - SCROLL_STRIP_RATIO)
-
-    private fun isScrollZone(x: Float): Boolean = x >= scrollLeft()
 
     private fun centeredBaseline(centerY: Float, paint: Paint): Float =
         centerY - (paint.descent() + paint.ascent()) / 2f
@@ -173,20 +144,20 @@ class MousePadView @JvmOverloads constructor(
      * 下部の左右クリックボタンを描画する（ラベルなし）。
      * 左半分 = 左クリック、右半分 = 右クリック。
      */
-    private fun drawButtonStrip(canvas: Canvas, top: Float, right: Float) {
+    private fun drawButtonStrip(canvas: Canvas, top: Float) {
         val bottom = height.toFloat()
-        if (top >= bottom || right <= 0f) return
-        val midX = right / 2f
+        if (top >= bottom) return
+        val midX = width / 2f
 
-        canvas.drawRect(0f, top, right, bottom, buttonPaint)
-        canvas.drawLine(0f, top, right, top, dividerPaint)
+        canvas.drawRect(0f, top, width.toFloat(), bottom, buttonPaint)
+        canvas.drawLine(0f, top, width.toFloat(), top, dividerPaint)
         canvas.drawLine(midX, top, midX, bottom, dividerPaint)
 
         if (gesture == Gesture.BUTTON_LEFT) {
             canvas.drawRect(0f, top, midX, bottom, buttonPressedPaint)
         }
         if (gesture == Gesture.BUTTON_RIGHT) {
-            canvas.drawRect(midX, top, right, bottom, buttonPressedPaint)
+            canvas.drawRect(midX, top, width.toFloat(), bottom, buttonPressedPaint)
         }
     }
 
@@ -216,13 +187,9 @@ class MousePadView @JvmOverloads constructor(
         totalDist = 0f
 
         if (y >= moveAreaBottom()) {
-            // 下部: 右端はスクロール帯、それ以外は左右クリックボタン
-            if (isScrollZone(x)) {
-                gesture = Gesture.SCROLL
-                return
-            }
+            // 下部: 左半分 = 左クリック、右半分 = 右クリック
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            if (x < scrollLeft() / 2f) {
+            if (x < width / 2f) {
                 gesture = Gesture.BUTTON_LEFT
                 listener?.onButton("left", true)
             } else {
@@ -233,12 +200,6 @@ class MousePadView @JvmOverloads constructor(
             return
         }
 
-        if (isScrollZone(x)) {
-            // 右端スクロール帯: 1本指スクロール
-            gesture = Gesture.SCROLL
-            return
-        }
-
         gesture = Gesture.MOVE
         handler.postDelayed(longPressRunnable, LONG_PRESS_TIME)
     }
@@ -246,7 +207,7 @@ class MousePadView @JvmOverloads constructor(
     private fun handlePointerDown(event: MotionEvent) {
         val newId = event.getPointerId(event.actionIndex)
         when (gesture) {
-            Gesture.MOVE, Gesture.SCROLL -> {
+            Gesture.MOVE -> {
                 handler.removeCallbacks(longPressRunnable)
                 if (leftButtonHeld) return
                 val firstId = activePointerId
@@ -270,8 +231,7 @@ class MousePadView @JvmOverloads constructor(
             Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> {
                 // ボタンを押したまま、もう一方の指でカーソルを動かせる（ドラッグ）
                 if (movePointerId == NO_POINTER &&
-                    event.getY(event.actionIndex) < moveAreaBottom() &&
-                    !isScrollZone(event.getX(event.actionIndex))
+                    event.getY(event.actionIndex) < moveAreaBottom()
                 ) {
                     movePointerId = newId
                     setLastPosition(event, newId)
@@ -284,7 +244,6 @@ class MousePadView @JvmOverloads constructor(
     private fun handleMove(event: MotionEvent) {
         when (gesture) {
             Gesture.MOVE -> moveActivePointer(event)
-            Gesture.SCROLL -> scrollActivePointer(event)
             Gesture.TWO_FINGER_SCROLL -> scrollWithTwoPointers(event)
             Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> moveHeldButtonPointer(event)
             Gesture.IDLE -> Unit
@@ -314,20 +273,6 @@ class MousePadView @JvmOverloads constructor(
             handler.removeCallbacks(longPressRunnable)
         }
         emitMove(dx, dy)
-        lastX = x
-        lastY = y
-    }
-
-    private fun scrollActivePointer(event: MotionEvent) {
-        val index = event.findPointerIndex(activePointerId)
-        if (index < 0) return
-        val x = event.getX(index)
-        val y = event.getY(index)
-        val direction = if (naturalScroll) -1f else 1f
-        val scaledY = (y - lastY) * scrollFactor * direction + scrollRemainderY
-        val scrollY = scaledY.toInt()
-        scrollRemainderY = scaledY - scrollY
-        if (scrollY != 0) listener?.onScroll(0, scrollY)
         lastX = x
         lastY = y
     }
@@ -366,7 +311,7 @@ class MousePadView @JvmOverloads constructor(
         val liftedId = event.getPointerId(event.actionIndex)
         when (gesture) {
             Gesture.TWO_FINGER_SCROLL -> handleTwoFingerPointerUp(event, liftedId)
-            Gesture.MOVE, Gesture.SCROLL -> {
+            Gesture.MOVE -> {
                 if (liftedId == activePointerId) {
                     val remainingId = remainingPointerId(event, liftedId)
                     if (remainingId == NO_POINTER) {
@@ -430,8 +375,7 @@ class MousePadView @JvmOverloads constructor(
             setLastPosition(event, remainingId)
             val inButtonStrip = lastY >= moveAreaBottom()
             gesture = when {
-                inButtonStrip && isScrollZone(lastX) -> Gesture.SCROLL
-                inButtonStrip && lastX < scrollLeft() / 2f -> {
+                inButtonStrip && lastX < width / 2f -> {
                     listener?.onButton("left", true)
                     Gesture.BUTTON_LEFT
                 }
@@ -439,7 +383,6 @@ class MousePadView @JvmOverloads constructor(
                     listener?.onButton("right", true)
                     Gesture.BUTTON_RIGHT
                 }
-                isScrollZone(lastX) -> Gesture.SCROLL
                 else -> Gesture.MOVE
             }
             if (gesture == Gesture.BUTTON_LEFT || gesture == Gesture.BUTTON_RIGHT) {
@@ -504,7 +447,7 @@ class MousePadView @JvmOverloads constructor(
                 listener?.onButton("right", false)
                 invalidate()
             }
-            Gesture.SCROLL, Gesture.IDLE -> Unit
+            Gesture.IDLE -> Unit
         }
         resetGestureState()
     }
@@ -593,7 +536,6 @@ class MousePadView @JvmOverloads constructor(
 
     companion object {
         private const val NO_POINTER = -1
-        private const val SCROLL_STRIP_RATIO = 0.16f
         private const val TAP_MAX_DIST = 24f
         private const val TAP_MAX_TIME = 280L
         private const val LONG_PRESS_TIME = 420L

@@ -24,7 +24,6 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import org.json.JSONObject
 
 /**
  * キー割り当て設定画面（フルスクリーンオーバーレイ）。
@@ -41,7 +40,7 @@ class SettingsScreen @JvmOverloads constructor(
         fun onDismiss()
         fun onMappingChanged(action: KeyEntry.Action, mapping: ActionMapping)
         fun onAllMappingsUpdated()
-        fun onExportJson(json: String)
+        fun onExportJsonRequested()
         fun onImportJsonRequested()
         fun onPresetSelected(name: String)
         fun onPresetCreateRequested()
@@ -124,39 +123,6 @@ class SettingsScreen @JvmOverloads constructor(
         }
     }
 
-    /** 全マッピングを JSON 文字列にエクスポート。 */
-    fun exportToJsonString(): String {
-        val obj = JSONObject()
-        for (action in KeyEntry.Action.values()) {
-            val mapping = actionMappings[action] ?: ActionMapping.defaultFor(action)
-            obj.put(action.key(), ActionMapping.toJson(mapping))
-        }
-        return obj.toString(2)
-    }
-
-    /** JSON 文字列からインポート。成功時は UI と MainActivity を更新する。 */
-    fun importFromJsonString(json: String): Boolean {
-        return try {
-            val root = JSONObject(json)
-            val imported = mutableMapOf<KeyEntry.Action, ActionMapping>()
-            for (action in KeyEntry.Action.values()) {
-                val actionObj = root.optJSONObject(action.key())
-                imported[action] = if (actionObj != null) {
-                    ActionMapping.fromJson(actionObj)
-                } else {
-                    ActionMapping.defaultFor(action)
-                }
-            }
-            actionMappings.clear()
-            actionMappings.putAll(imported)
-            refreshUI()
-            listener?.onAllMappingsUpdated()
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     // ===== UI 構築 =====
 
     private fun buildUi() {
@@ -201,7 +167,7 @@ class SettingsScreen @JvmOverloads constructor(
             orientation = LinearLayout.HORIZONTAL
         }
         buttonRow.addView(makeSmallButton(context.getString(R.string.settings_export)) {
-            listener?.onExportJson(exportToJsonString())
+            listener?.onExportJsonRequested()
         }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
             marginEnd = dp(4)
         })

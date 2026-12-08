@@ -58,10 +58,12 @@ class MainActivity : Activity() {
         private const val PREFS_NAME = "settings"
         private const val TAG = "WingRDPad-VN/MainActivity"
         private const val REQUEST_IMPORT_JSON = 1001
+        private const val REQUEST_EXPORT_JSON = 1002
     }
 
     private lateinit var padClient: PadClient
     private val actionMappings = mutableMapOf<KeyEntry.Action, ActionMapping>()
+    private var pendingExportJson: String? = null
 
     /** 名前付きプリセット（登録順を保持する）。 */
     private val presets = LinkedHashMap<String, Map<KeyEntry.Action, ActionMapping>>()
@@ -105,7 +107,7 @@ class MainActivity : Activity() {
                     updateMappingLabels()
                 }
 
-                override fun onExportJson(json: String) = showExportDialog(json)
+                override fun onExportJsonRequested() = showExportDialog(exportSettingsJson())
 
                 override fun onImportJsonRequested() = pickImportFile()
 
@@ -738,6 +740,23 @@ class MainActivity : Activity() {
 
     // ==================== JSON Export/Import ====================
 
+    /** プリセットを含む設定全体をエクスポート用 JSON に変換する。 */
+    private fun exportSettingsJson(): String {
+        // 編集中の割り当てを選択中プリセットへ反映してから書き出す
+        presets[activePreset] = actionMappings.toMap()
+        val presetsObj = org.json.JSONObject()
+        for ((name, mappings) in presets) {
+            presetsObj.put(name, mappingsToJson(mappings))
+        }
+        val root = org.json.JSONObject().apply {
+            put("app", "WingRDPad-VN")
+            put("version", 2)
+            put("activePreset", activePreset)
+            put("presets", presetsObj)
+        }
+        return root.toString(2)
+    }
+
     private fun showExportDialog(json: String) {
         AlertDialog.Builder(this)
             .setTitle("JSONエクスポート")
@@ -745,39 +764,37 @@ class MainActivity : Activity() {
                 val clipboard =
                     getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 val clip = android.content.ClipData.newPlainText(
-                    "WingRDPad-VN Mappings", json
+                    "WingRDPad-VN Settings", json
                 )
                 clipboard.setPrimaryClip(clip)
                 Toast.makeText(this, "クリップボードにコピーしました", Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton("ファイル保存") { _, _ -> saveJsonToFile(json) }
+            .setNeutralButton("ファイル保存") { _, _ -> pickExportFile(json) }
             .setNegativeButton("キャンセル", null)
             .show()
     }
 
-    private fun saveJsonToFile(json: String) {
-        val file = exportToJsonFile(json)
-        if (file != null) {
-            Toast.makeText(this, "保存完了: ${file.name}", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "保存に失敗しました", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun exportToJsonFile(json: String): java.io.File? {
-        return try {
-            java.io.File(cacheDir, "wingrdpad_mappings_${System.currentTimeMillis()}.json")
-                .apply { writeText(json) }
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to write export file", e)
-            null
+    /** 保存先をユーザーに選ばせて JSON を書き出す。 */
+    private fun pickExportFile(json: String) {
+        pendingExportJson = json
+        Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "wingrdpad-vn-settings.json")
+        }.also { intent ->
+            startActivityForResult(intent, REQUEST_EXPORT_JSON)
         }
     }
 
     private fun pickImportFile() {
         Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            type = "application/json"
             addCategory(Intent.CATEGORY_OPENABLE)
+            // .json を application/octet-stream で返すファイルアプリもあるため幅広く許可する
+            type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/json", "text/plain", "application/octet-stream"),
+            )
         }.also { intent ->
             startActivityForResult(intent, REQUEST_IMPORT_JSON)
         }
@@ -786,18 +803,15 @@ class MainActivity : Activity() {
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_IMPORT_JSON && resultCode == Activity.RESULT_OK) {
-            val uri: Uri? = data?.data
-            if (uri != null) {
+        when (requestCode) {
+            REQUEST_IMPORT_JSON -> {
+                if (resultCode != Activity.RESULT_OK) return
+                val uri: Uri = data?.data ?: return
                 try {
                     val json = contentResolver.openInputStream(uri)?.use {
                         it.readBytes().decodeToString()
                     } ?: throw IllegalStateException("Could not read file")
-                    if (settingsScreen.importFromJsonString(json)) {
-                        actionMappings.clear()
-                        actionMappings.putAll(settingsScreen.getAllMappings())
-                        saveMappings()
-                        updateMappingLabels()
+                    if (importSettingsJson(json)) {
                         Toast.makeText(this, "JSONを読み込みました", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(this, "JSONの形式が不正です", Toast.LENGTH_LONG).show()
@@ -807,7 +821,90 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "ファイル読み込み失敗: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
+            REQUEST_EXPORT_JSON -> {
+                val json = pendingExportJson
+                pendingExportJson = null
+                if (resultCode != Activity.RESULT_OK || json == null) return
+                val uri: Uri = data?.data ?: return
+                try {
+                    contentResolver.openOutputStream(uri)?.use {
+                        it.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: throw IllegalStateException("Could not open output file")
+                    Toast.makeText(this, "JSONを保存しました", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to export JSON", e)
+                    Toast.makeText(this, "ファイル保存失敗: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
         }
+    }
+
+    /**
+     * 設定 JSON を読み込む。
+     *
+     * 新形式（presets を含む）はプリセットごと置き換え、
+     * 旧形式（アクション割り当てのフラットな JSON）は現在のプリセットへ適用する。
+     */
+    private fun importSettingsJson(json: String): Boolean {
+        return try {
+            val root = org.json.JSONObject(json)
+            val presetsObj = root.optJSONObject("presets")
+            if (presetsObj != null) {
+                val loaded = LinkedHashMap<String, Map<KeyEntry.Action, ActionMapping>>()
+                val names = presetsObj.keys()
+                while (names.hasNext()) {
+                    val rawName = names.next()
+                    val name = rawName.trim()
+                    val presetObj = presetsObj.optJSONObject(rawName) ?: continue
+                    if (name.isEmpty()) continue
+                    loaded[name] = parseMappingsValidated(presetObj) ?: return false
+                }
+                if (loaded.isEmpty()) return false
+                val requested = root.optString("activePreset", "")
+                val newActive =
+                    if (loaded.containsKey(requested)) requested else loaded.keys.first()
+                presets.clear()
+                presets.putAll(loaded)
+                activePreset = newActive
+                actionMappings.clear()
+                actionMappings.putAll(loaded.getValue(newActive))
+            } else {
+                val imported = parseMappingsValidated(root) ?: return false
+                actionMappings.clear()
+                actionMappings.putAll(imported)
+                presets[activePreset] = actionMappings.toMap()
+            }
+            saveMappings()
+            persistPresets()
+            updateMappingLabels()
+            updatePresetButtonLabel()
+            settingsScreen.setAllMappings(actionMappings)
+            settingsScreen.setPresets(presets.keys.toList(), activePreset)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to parse settings JSON", e)
+            false
+        }
+    }
+
+    /** 既知のアクションが1つ以上含まれる場合のみ割り当てを取り出す。 */
+    private fun parseMappingsValidated(
+        obj: org.json.JSONObject,
+    ): Map<KeyEntry.Action, ActionMapping>? {
+        var found = false
+        val result = LinkedHashMap<KeyEntry.Action, ActionMapping>()
+        for (action in KeyEntry.Action.values()) {
+            val actionObj = obj.optJSONObject(action.key())
+            if (actionObj != null) {
+                found = true
+                result[action] = ActionMapping.fromJson(actionObj)
+            }
+        }
+        if (!found) return null
+        for (action in KeyEntry.Action.values()) {
+            if (result[action] == null) result[action] = ActionMapping.defaultFor(action)
+        }
+        return result
     }
 
     // ==================== Helpers ====================
