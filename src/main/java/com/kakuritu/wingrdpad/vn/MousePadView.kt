@@ -22,6 +22,7 @@ import kotlin.math.hypot
  * - 1 本指長押し: 左ボタン押下（ドラッグ可）、離すと解放
  * - 2 本指タップ: 右クリック
  * - 2 本指ドラッグ: スクロール
+ * - 下部のボタン: 左 / 右クリック（押しっぱなしでドラッグ可）
  */
 class MousePadView @JvmOverloads constructor(
     context: Context,
@@ -39,6 +40,8 @@ class MousePadView @JvmOverloads constructor(
         IDLE,
         MOVE,
         TWO_FINGER_SCROLL,
+        BUTTON_LEFT,
+        BUTTON_RIGHT,
     }
 
     var listener: Listener? = null
@@ -49,6 +52,7 @@ class MousePadView @JvmOverloads constructor(
     private val handler = Handler(Looper.getMainLooper())
     private var gesture = Gesture.IDLE
     private var activePointerId = NO_POINTER
+    private var movePointerId = NO_POINTER
     private var scrollPointerA = NO_POINTER
     private var scrollPointerB = NO_POINTER
     private var longPressFired = false
@@ -68,6 +72,9 @@ class MousePadView @JvmOverloads constructor(
     private var twoFingerScrollSent = false
 
     private val density = resources.displayMetrics.density
+    private val buttonStripHeightPx = 54f * density
+    private val buttonLeftLabel = context.getString(R.string.trackpad_btn_left)
+    private val buttonRightLabel = context.getString(R.string.trackpad_btn_right)
     private val bgPaint = Paint().apply {
         color = ContextCompat.getColor(context, R.color.touch_bg)
     }
@@ -84,6 +91,17 @@ class MousePadView @JvmOverloads constructor(
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
         textAlign = Paint.Align.CENTER
+    }
+    private val buttonPaint = Paint().apply {
+        color = ContextCompat.getColor(context, R.color.key_bg)
+    }
+    private val buttonPressedPaint = Paint().apply {
+        color = ContextCompat.getColor(context, R.color.key_pressed)
+    }
+    private val buttonTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.text_primary)
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
     }
     private val laneRect = RectF()
 
@@ -104,23 +122,25 @@ class MousePadView @JvmOverloads constructor(
         super.onDraw(canvas)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
+        val stripTop = moveAreaBottom()
         val inset = 10f * density
-        laneRect.set(inset, inset, width - inset, height - inset)
+        laneRect.set(inset, inset, width - inset, (stripTop - inset).coerceAtLeast(inset))
         canvas.drawRoundRect(laneRect, 16f * density, 16f * density, lanePaint)
 
-        titlePaint.textSize = minOf(30f * density, height * 0.09f)
+        drawButtonStrip(canvas, stripTop)
+
+        titlePaint.textSize = minOf(30f * density, stripTop * 0.09f)
             .coerceAtLeast(16f * density)
-        hintPaint.textSize = minOf(13f * density, height * 0.04f)
+        hintPaint.textSize = minOf(13f * density, stripTop * 0.045f)
             .coerceAtLeast(9f * density)
 
         val centerX = width / 2f
         val lines = listOf(
-            "タップ: 左クリック",
+            "ドラッグ: 移動 / タップ: 左クリック",
             "2本指タップ: 右クリック",
             "2本指ドラッグ: スクロール",
-            "長押し: 左ボタン固定",
         )
-        val titleY = height * 0.38f
+        val titleY = stripTop * 0.34f
         canvas.drawText("TRACKPAD", centerX, titleY, titlePaint)
 
         val hintLineHeight = hintPaint.textSize * 1.55f
@@ -129,6 +149,38 @@ class MousePadView @JvmOverloads constructor(
             canvas.drawText(line, centerX, y, hintPaint)
             y += hintLineHeight
         }
+    }
+
+    private fun moveAreaBottom(): Float =
+        (height - buttonStripHeightPx).coerceAtLeast(0f)
+
+    /**
+     * 下部の左右クリックボタンを描画する。
+     * 左半分 = 左クリック、右半分 = 右クリック。
+     */
+    private fun drawButtonStrip(canvas: Canvas, top: Float) {
+        val bottom = height.toFloat()
+        if (top >= bottom) return
+        val midX = width / 2f
+
+        canvas.drawRect(0f, top, width.toFloat(), bottom, buttonPaint)
+        canvas.drawLine(0f, top, width.toFloat(), top, lanePaint)
+        canvas.drawLine(midX, top, midX, bottom, lanePaint)
+
+        if (gesture == Gesture.BUTTON_LEFT) {
+            canvas.drawRect(0f, top, midX, bottom, buttonPressedPaint)
+        }
+        if (gesture == Gesture.BUTTON_RIGHT) {
+            canvas.drawRect(midX, top, width.toFloat(), bottom, buttonPressedPaint)
+        }
+
+        buttonTextPaint.textSize = minOf(18f * density, (bottom - top) * 0.38f)
+            .coerceAtLeast(11f * density)
+        val centerY = (top + bottom) / 2f
+        val baseline =
+            centerY - (buttonTextPaint.descent() + buttonTextPaint.ascent()) / 2f
+        canvas.drawText(buttonLeftLabel, midX / 2f, baseline, buttonTextPaint)
+        canvas.drawText(buttonRightLabel, (midX + width) / 2f, baseline, buttonTextPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -148,11 +200,28 @@ class MousePadView @JvmOverloads constructor(
         resetGestureState()
 
         val id = event.getPointerId(event.actionIndex)
+        val x = event.getX(event.actionIndex)
+        val y = event.getY(event.actionIndex)
         activePointerId = id
         downTime = event.eventTime
-        lastX = event.getX(event.actionIndex)
-        lastY = event.getY(event.actionIndex)
+        lastX = x
+        lastY = y
         totalDist = 0f
+
+        if (y >= moveAreaBottom()) {
+            // 下部ボタン帯: 左半分 = 左クリック、右半分 = 右クリック
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (x < width / 2f) {
+                gesture = Gesture.BUTTON_LEFT
+                listener?.onButton("left", true)
+            } else {
+                gesture = Gesture.BUTTON_RIGHT
+                listener?.onButton("right", true)
+            }
+            invalidate()
+            return
+        }
+
         gesture = Gesture.MOVE
         handler.postDelayed(longPressRunnable, LONG_PRESS_TIME)
     }
@@ -181,6 +250,15 @@ class MousePadView @JvmOverloads constructor(
                 downTime = event.eventTime
                 activePointerId = NO_POINTER
             }
+            Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> {
+                // ボタンを押したまま、もう一方の指でカーソルを動かせる（ドラッグ）
+                if (movePointerId == NO_POINTER &&
+                    event.getY(event.actionIndex) < moveAreaBottom()
+                ) {
+                    movePointerId = newId
+                    setLastPosition(event, newId)
+                }
+            }
             Gesture.TWO_FINGER_SCROLL, Gesture.IDLE -> Unit
         }
     }
@@ -189,8 +267,20 @@ class MousePadView @JvmOverloads constructor(
         when (gesture) {
             Gesture.MOVE -> moveActivePointer(event)
             Gesture.TWO_FINGER_SCROLL -> scrollWithTwoPointers(event)
+            Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> moveHeldButtonPointer(event)
             Gesture.IDLE -> Unit
         }
+    }
+
+    private fun moveHeldButtonPointer(event: MotionEvent) {
+        if (movePointerId == NO_POINTER) return
+        val index = event.findPointerIndex(movePointerId)
+        if (index < 0) return
+        val x = event.getX(index)
+        val y = event.getY(index)
+        emitMove(x - lastX, y - lastY)
+        lastX = x
+        lastY = y
     }
 
     private fun moveActivePointer(event: MotionEvent) {
@@ -257,6 +347,29 @@ class MousePadView @JvmOverloads constructor(
                         activePointerId = remainingId
                         setLastPosition(event, remainingId)
                         suppressTap = true
+                    }
+                }
+            }
+            Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> {
+                if (liftedId == movePointerId) movePointerId = NO_POINTER
+                // ボタンを押していた指が離れたら、他の指が残っていても即座に解放する
+                if (liftedId == activePointerId) {
+                    listener?.onButton(
+                        if (gesture == Gesture.BUTTON_LEFT) "left" else "right",
+                        false,
+                    )
+                    invalidate()
+                    val remainingId = remainingPointerId(event, liftedId)
+                    if (remainingId == NO_POINTER) {
+                        gesture = Gesture.IDLE
+                        activePointerId = NO_POINTER
+                    } else {
+                        activePointerId = remainingId
+                        setLastPosition(event, remainingId)
+                        gesture = Gesture.MOVE
+                        suppressTap = true
+                        downTime = event.eventTime
+                        totalDist = 0f
                     }
                 }
             }
@@ -334,6 +447,14 @@ class MousePadView @JvmOverloads constructor(
                     listener?.onTap("right")
                 }
             }
+            Gesture.BUTTON_LEFT -> {
+                listener?.onButton("left", false)
+                invalidate()
+            }
+            Gesture.BUTTON_RIGHT -> {
+                listener?.onButton("right", false)
+                invalidate()
+            }
             Gesture.IDLE -> Unit
         }
         resetGestureState()
@@ -395,6 +516,7 @@ class MousePadView @JvmOverloads constructor(
     private fun resetGestureState() {
         gesture = Gesture.IDLE
         activePointerId = NO_POINTER
+        movePointerId = NO_POINTER
         scrollPointerA = NO_POINTER
         scrollPointerB = NO_POINTER
         longPressFired = false
@@ -410,6 +532,11 @@ class MousePadView @JvmOverloads constructor(
         handler.removeCallbacks(longPressRunnable)
         if (leftButtonHeld) {
             listener?.onButton("left", false)
+        }
+        if (gesture == Gesture.BUTTON_LEFT) {
+            listener?.onButton("left", false)
+        } else if (gesture == Gesture.BUTTON_RIGHT) {
+            listener?.onButton("right", false)
         }
         resetGestureState()
         super.onDetachedFromWindow()

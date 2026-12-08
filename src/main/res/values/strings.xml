@@ -73,6 +73,10 @@
         <item>ホイール下</item>
     </string-array>
 
+    <!-- Trackpad -->
+    <string name="trackpad_btn_left">左クリック</string>
+    <string name="trackpad_btn_right">右クリック</string>
+
     <!-- Modes -->
     <string name="mode_vn">VN操作</string>
     <string name="mode_mouse">マウス</string>
