@@ -180,7 +180,7 @@ src/main/java/com/kakuritu/wingrdpad/vn/
 
 ## ライセンス
 
-WingRDPad VN は [Apache License 2.0](LICENSE) で公開されています。
+WingRDPad VN は [Apache License 2.0](LICENSE) で公開されています。アプリ内では設定画面の「ライセンス」ボタンから、著作権表示と上流 WingRDP の表記を確認できます。
 
 本プロジェクトは、上流である [WingRDP](https://github.com/KAKURITU-P/WingRDP) の Input 実装を基に、プロトコルやデザインとの互換性を保ちながらビジュアルノベル向けに最適化したものです。WingRDP の上流ライセンスも Apache License 2.0 であり、`LICENSE` には WingRDPad VN と WingRDP 上流コンポーネントの両方の著作権表示を含めています。
 

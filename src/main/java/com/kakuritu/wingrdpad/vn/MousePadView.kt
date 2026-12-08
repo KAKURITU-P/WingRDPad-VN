@@ -75,11 +75,6 @@ class MousePadView @JvmOverloads constructor(
     private val bgPaint = Paint().apply {
         color = ContextCompat.getColor(context, R.color.touch_bg)
     }
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f * density
-        color = ContextCompat.getColor(context, R.color.touch_lane)
-    }
     private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.key_pressed)
         textAlign = Paint.Align.CENTER
@@ -117,14 +112,10 @@ class MousePadView @JvmOverloads constructor(
         val stripTop = moveAreaBottom()
         drawButtonStrip(canvas, stripTop)
 
-        // 移動エリアのガイド（円形リング）
+        // 移動エリア中央のガイド文字
         val moveCenterX = width / 2f
         val moveCenterY = stripTop / 2f
-        val radius = minOf(width.toFloat(), stripTop) * 0.30f
-        if (radius > 0f) {
-            canvas.drawCircle(moveCenterX, moveCenterY, radius, ringPaint)
-        }
-        guidePaint.textSize = minOf(26f * density, radius * 0.42f)
+        guidePaint.textSize = minOf(26f * density, stripTop * 0.09f)
             .coerceAtLeast(12f * density)
         canvas.drawText(
             "TRACKPAD",

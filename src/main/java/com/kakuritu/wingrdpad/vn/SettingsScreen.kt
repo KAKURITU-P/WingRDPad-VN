@@ -181,6 +181,12 @@ class SettingsScreen @JvmOverloads constructor(
             confirmReset()
         }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(4)
+            marginEnd = dp(4)
+        })
+        buttonRow.addView(makeSmallButton(context.getString(R.string.settings_license)) {
+            showLicenseDialog()
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(4)
         })
         content.addView(buttonRow, LinearLayout.LayoutParams(
             LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
@@ -558,6 +564,25 @@ class SettingsScreen @JvmOverloads constructor(
                 resetToDefaults()
             }
             .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Apache License 2.0 と上流 WingRDP の表記をアプリ内で表示する。 */
+    private fun showLicenseDialog() {
+        val textView = TextView(context).apply {
+            text = context.getString(R.string.license_notice)
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setTextIsSelectable(true)
+        }
+        val scrollView = ScrollView(context).apply {
+            addView(textView)
+        }
+        AlertDialog.Builder(context)
+            .setTitle(R.string.license_title)
+            .setView(scrollView)
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 
