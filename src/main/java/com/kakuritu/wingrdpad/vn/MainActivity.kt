@@ -57,6 +57,7 @@ class MainActivity : Activity() {
         private const val PREFS_KEY_ACTIVE_PRESET = "active_preset"
         private const val PREFS_KEY_BUILTIN_SEEDED = "builtin_presets_seeded_v1"
         private const val PREFS_KEY_BUILTIN_VERSION = "builtin_presets_version"
+        private const val PREFS_KEY_DISTRIBUTION_DEFAULT_VERSION = "distribution_default_version"
         private const val DEFAULT_PRESET_NAME = "既定"
         private const val PREFS_NAME = "settings"
         private const val TAG = "WingRDPad-VN/MainActivity"
@@ -624,9 +625,12 @@ class MainActivity : Activity() {
             }
         }
         if (presets.isEmpty()) {
-            presets[localizedDefault] = actionMappings.toMap()
+            // 配布時の既定プリセットはサノバウィッチの内容にする（名前は既定/Defaultのまま）
+            presets[localizedDefault] =
+                builtinPresets()["サノバウィッチ"] ?: actionMappings.toMap()
         }
         seedBuiltinPresets(prefs)
+        applyDistributionDefault(prefs, localizedDefault)
         val savedActiveRaw = prefs.getString(PREFS_KEY_ACTIVE_PRESET, null)
         val savedActive =
             if (savedActiveRaw != null && savedActiveRaw == renamedFrom) {
@@ -673,6 +677,21 @@ class MainActivity : Activity() {
             .putInt(PREFS_KEY_BUILTIN_VERSION, 2)
             .putBoolean(PREFS_KEY_BUILTIN_SEEDED, true)
             .apply()
+    }
+
+    /** 配布時の既定プリセットをサノバウィッチの内容にする（工場出荷時の既定値の場合のみ差し替え）。 */
+    private fun applyDistributionDefault(prefs: SharedPreferences, localizedDefault: String) {
+        if (prefs.getInt(PREFS_KEY_DISTRIBUTION_DEFAULT_VERSION, 0) >= 1) return
+        val sanoba = builtinPresets()["サノバウィッチ"]
+        if (sanoba != null) {
+            val current = presets[localizedDefault]
+            val factoryDefault =
+                KeyEntry.Action.values().associateWith { ActionMapping.defaultFor(it) }
+            if (current == null || current == factoryDefault) {
+                presets[localizedDefault] = sanoba
+            }
+        }
+        prefs.edit().putInt(PREFS_KEY_DISTRIBUTION_DEFAULT_VERSION, 1).apply()
     }
 
     private fun builtinPresets(): Map<String, Map<KeyEntry.Action, ActionMapping>> {
