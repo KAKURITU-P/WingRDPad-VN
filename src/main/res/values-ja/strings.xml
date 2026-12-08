@@ -1,4 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WingRDPad\n[1.VN向け]</string>
+
+    <!-- Button labels -->
+    <string name="btn_save">セーブ</string>
+    <string name="btn_load">ロード</string>
+    <string name="btn_settings">設定</string>
+    <string name="btn_mouse">マウス</string>
+    <string name="btn_auto">オート</string>
+    <string name="btn_esc">ESC</string>
+    <string name="btn_backlog">バックログ</string>
+    <string name="btn_forward">送り</string>
+
+    <!-- Status -->
+    <string name="status_connecting">接続中…</string>
+    <string name="status_connected">接続完了</string>
+    <string name="status_disconnected">再接続中…</string>
+
+    <!-- Settings -->
+    <string name="settings_title">キー割り当て設定</string>
+    <string name="settings_close">閉じる</string>
+    <string name="settings_hint">プルダウンで「アルファベット・数字」を選ぶと入力BOXが出ます。空欄は「なし」になります。</string>
+    <string name="settings_export">エクスポート</string>
+    <string name="settings_import">インポート</string>
+    <string name="settings_reset">初期化</string>
+    <string name="settings_reset_confirm">すべての割り当てを既定値に戻しますか？</string>
+    <string name="settings_license">ライセンス</string>
+    <string name="license_title">ライセンス</string>
+    <string name="license_notice">WingRDPad VN\n\nCopyright 2026 かくりつ（確率P）\n\nLicensed under the Apache License, Version 2.0 (the License);\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an AS IS BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nUpstream\nWingRDP upstream components included in this project are based on WingRDP Input (https://github.com/KAKURITU-P/WingRDP), also licensed under the Apache License, Version 2.0.\n\nCopyright 2026 かくりつ（確率P） (WingRDP upstream components)</string>
+    <string name="backlog_swipe_hint">スワイプでスクロール</string>
+
+    <!-- Presets -->
+    <string name="settings_presets">プリセット</string>
+    <string name="settings_preset_new">新規</string>
+    <string name="settings_preset_rename">名前変更</string>
+    <string name="settings_preset_delete">削除</string>
+    <string name="settings_preset_hint">選択中のプリセットへ自動保存されます。「新規」は現在の割り当てを複製して作成します。</string>
+    <string name="settings_preset_new_title">プリセットを新規作成</string>
+    <string name="settings_preset_rename_title">プリセット名を変更</string>
+    <string name="settings_preset_delete_title">プリセットを削除</string>
+    <string name="settings_preset_delete_confirm">「%1$s」を削除しますか？</string>
+    <string name="settings_preset_name_hint">プリセット名</string>
+    <string name="settings_preset_name_required">名前を入力してください</string>
+    <string name="settings_preset_name_exists">同じ名前のプリセットがあります</string>
+    <string name="settings_preset_last">プリセットは最低1つ必要です</string>
+    <string name="settings_preset_created">プリセット「%1$s」を作成しました</string>
+    <string name="settings_preset_renamed">プリセット名を変更しました</string>
+    <string name="settings_preset_deleted">プリセットを削除しました</string>
+    <string name="settings_preset_default_name">プリセット %1$d</string>
+    <string name="settings_text_hint">A-Z / 0-9</string>
+    <string name="preset_default_label">既定</string>
+    <string name="preset_applied">プリセット「%1$s」を適用しました</string>
+    <string name="action_save">セーブ</string>
+    <string name="action_load">ロード</string>
+    <string name="action_auto">オート</string>
+    <string name="action_backlog">バックログ</string>
+    <string name="action_forward">送り</string>
+
+    <!-- Key mapping -->
+    <string name="slot_none">なし</string>
+    <string name="slot_label">スロット%d</string>
+    <string name="key_type_text">アルファベット・数字</string>
+    <string name="key_type_system">システムキー</string>
+    <string name="hint_enter_key">A-Z, 0-9</string>
+
+    <!-- System key options -->
+    <string-array name="system_key_options">
+        <item>なし（未設定）</item>
+        <item>Enter</item>
+        <item>Space</item>
+        <item>Ctrl</item>
+        <item>Shift</item>
+        <item>Alt</item>
+        <item>Esc</item>
+        <item>Tab</item>
+        <item>Backspace</item>
+        <item>Delete</item>
+        <item>F1</item>
+        <item>F2</item>
+        <item>F3</item>
+        <item>F4</item>
+        <item>F5</item>
+        <item>F6</item>
+        <item>F7</item>
+        <item>F8</item>
+        <item>F9</item>
+        <item>F10</item>
+        <item>F11</item>
+        <item>F12</item>
+        <item>上矢印</item>
+        <item>下矢印</item>
+        <item>左矢印</item>
+        <item>右矢印</item>
+        <item>左クリック</item>
+        <item>右クリック</item>
+        <item>ホイール上</item>
+        <item>ホイール下</item>
+    </string-array>
+
+    <!-- Modes -->
+    <string name="mode_vn">VN操作</string>
+    <string name="mode_mouse">マウス</string>
+
+    <!-- JSON export/import -->
+    <string name="export_title">JSONエクスポート</string>
+    <string name="export_copy_all">すべてコピー</string>
+    <string name="export_copied">クリップボードにコピーしました</string>
+    <string name="export_save">ファイル保存</string>
+    <string name="import_loaded">JSONを読み込みました</string>
+    <string name="import_invalid">JSONの形式が不正です</string>
+    <string name="import_read_failed">ファイル読み込み失敗: %1$s</string>
+    <string name="export_saved">JSONを保存しました</string>
+    <string name="export_save_failed">ファイル保存失敗: %1$s</string>
 </resources>

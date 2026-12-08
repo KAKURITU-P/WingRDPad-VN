@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import java.io.BufferedReader
 import java.io.BufferedWriter
+import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -15,11 +17,13 @@ import kotlin.concurrent.thread
 /**
  * WingRDP Display へのTCP接続クライアント。
  * 127.0.0.1:3390 に接続し、JSONイベントを送信する。
+ * Display から送られてくる config などの行は [onConfig] で受け取る。
  * 自動再接続対応。
  */
 class PadClient(
     private val context: Context,
     private val onStateChange: (ConnectionState) -> Unit = {},
+    private val onConfig: (String) -> Unit = {},
 ) {
 
     enum class ConnectionState { CONNECTING, CONNECTED, RETRYING }
@@ -61,6 +65,24 @@ class PadClient(
                 currentSocket = socket
                 Log.d(TAG, "Connecting to 127.0.0.1:3390...")
                 socket.connect(InetSocketAddress("127.0.0.1", 3390), 5000)
+
+                val reader = BufferedReader(
+                    InputStreamReader(socket.getInputStream(), Charsets.UTF_8)
+                )
+                thread(name = "wingrdp-client-reader") {
+                    try {
+                        while (!stopped) {
+                            val line = reader.readLine() ?: break
+                            if (line.isNotBlank()) {
+                                val json = line.trim()
+                                mainHandler.post { onConfig(json) }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        if (!stopped) Log.d(TAG, "Reader closed: ${e.message}")
+                    }
+                }
+
                 BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)).use { writer ->
                     writeLine(writer, EventJson.hello())
                     Log.d(TAG, "Connected! Sent hello.")
@@ -81,7 +103,6 @@ class PadClient(
             } finally {
                 try { currentSocket?.close() } catch (_: Exception) {}
                 currentSocket = null
-                connected = false
             }
         }
     }

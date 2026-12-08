@@ -3,67 +3,70 @@
     <string name="app_name">WingRDPad\n[1.For VN]</string>
 
     <!-- Button labels -->
-    <string name="btn_save">セーブ</string>
-    <string name="btn_load">ロード</string>
-    <string name="btn_settings">設定</string>
-    <string name="btn_mouse">マウス</string>
-    <string name="btn_auto">オート</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_load">Load</string>
+    <string name="btn_settings">Settings</string>
+    <string name="btn_mouse">Mouse</string>
+    <string name="btn_auto">Auto</string>
     <string name="btn_esc">ESC</string>
-    <string name="btn_backlog">バックログ</string>
-    <string name="btn_forward">送り</string>
+    <string name="btn_backlog">Backlog</string>
+    <string name="btn_forward">Forward</string>
 
     <!-- Status -->
-    <string name="status_connecting">接続中…</string>
-    <string name="status_connected">接続完了</string>
-    <string name="status_disconnected">再接続中…</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnected">Reconnecting…</string>
 
     <!-- Settings -->
-    <string name="settings_title">キー割り当て設定</string>
-    <string name="settings_close">閉じる</string>
-    <string name="settings_hint">プルダウンで「アルファベット・数字」を選ぶと入力BOXが出ます。空欄は「なし」になります。</string>
-    <string name="settings_export">エクスポート</string>
-    <string name="settings_import">インポート</string>
-    <string name="settings_reset">初期化</string>
-    <string name="settings_reset_confirm">すべての割り当てを既定値に戻しますか？</string>
-    <string name="settings_license">ライセンス</string>
-    <string name="license_title">ライセンス</string>
+    <string name="settings_title">Key Assignment Settings</string>
+    <string name="settings_close">Close</string>
+    <string name="settings_hint">Select Letters / Numbers in a dropdown to show a text box. Blank becomes None.</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+    <string name="settings_reset">Reset</string>
+    <string name="settings_reset_confirm">Reset all assignments to the defaults?</string>
+    <string name="settings_license">License</string>
+    <string name="license_title">License</string>
     <string name="license_notice">WingRDPad VN\n\nCopyright 2026 かくりつ（確率P）\n\nLicensed under the Apache License, Version 2.0 (the License);\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an AS IS BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n\nUpstream\nWingRDP upstream components included in this project are based on WingRDP Input (https://github.com/KAKURITU-P/WingRDP), also licensed under the Apache License, Version 2.0.\n\nCopyright 2026 かくりつ（確率P） (WingRDP upstream components)</string>
+    <string name="backlog_swipe_hint">Swipe to scroll</string>
 
     <!-- Presets -->
-    <string name="settings_presets">プリセット</string>
-    <string name="settings_preset_new">新規</string>
-    <string name="settings_preset_rename">名前変更</string>
-    <string name="settings_preset_delete">削除</string>
-    <string name="settings_preset_hint">選択中のプリセットへ自動保存されます。「新規」は現在の割り当てを複製して作成します。</string>
-    <string name="settings_preset_new_title">プリセットを新規作成</string>
-    <string name="settings_preset_rename_title">プリセット名を変更</string>
-    <string name="settings_preset_delete_title">プリセットを削除</string>
-    <string name="settings_preset_delete_confirm">「%1$s」を削除しますか？</string>
-    <string name="settings_preset_name_hint">プリセット名</string>
-    <string name="settings_preset_name_required">名前を入力してください</string>
-    <string name="settings_preset_name_exists">同じ名前のプリセットがあります</string>
-    <string name="settings_preset_last">プリセットは最低1つ必要です</string>
-    <string name="settings_preset_created">プリセット「%1$s」を作成しました</string>
-    <string name="settings_preset_renamed">プリセット名を変更しました</string>
-    <string name="settings_preset_deleted">プリセットを削除しました</string>
-    <string name="settings_preset_default_name">プリセット %1$d</string>
+    <string name="settings_presets">Presets</string>
+    <string name="settings_preset_new">New</string>
+    <string name="settings_preset_rename">Rename</string>
+    <string name="settings_preset_delete">Delete</string>
+    <string name="settings_preset_hint">Changes are saved automatically to the selected preset. New duplicates the current assignments.</string>
+    <string name="settings_preset_new_title">Create a new preset</string>
+    <string name="settings_preset_rename_title">Rename preset</string>
+    <string name="settings_preset_delete_title">Delete preset</string>
+    <string name="settings_preset_delete_confirm">Delete %1$s?</string>
+    <string name="settings_preset_name_hint">Preset name</string>
+    <string name="settings_preset_name_required">Enter a name</string>
+    <string name="settings_preset_name_exists">A preset with that name already exists</string>
+    <string name="settings_preset_last">At least one preset is required</string>
+    <string name="settings_preset_created">Preset %1$s created</string>
+    <string name="settings_preset_renamed">Preset renamed</string>
+    <string name="settings_preset_deleted">Preset deleted</string>
+    <string name="settings_preset_default_name">Preset %1$d</string>
     <string name="settings_text_hint">A-Z / 0-9</string>
-    <string name="action_save">セーブ</string>
-    <string name="action_load">ロード</string>
-    <string name="action_auto">オート</string>
-    <string name="action_backlog">バックログ</string>
-    <string name="action_forward">送り</string>
+    <string name="preset_default_label">Default</string>
+    <string name="preset_applied">Preset %1$s applied</string>
+    <string name="action_save">Save</string>
+    <string name="action_load">Load</string>
+    <string name="action_auto">Auto</string>
+    <string name="action_backlog">Backlog</string>
+    <string name="action_forward">Forward</string>
 
     <!-- Key mapping -->
-    <string name="slot_none">なし</string>
-    <string name="slot_label">スロット%d</string>
-    <string name="key_type_text">アルファベット・数字</string>
-    <string name="key_type_system">システムキー</string>
+    <string name="slot_none">None</string>
+    <string name="slot_label">Slot %d</string>
+    <string name="key_type_text">Letters / Numbers</string>
+    <string name="key_type_system">System key</string>
     <string name="hint_enter_key">A-Z, 0-9</string>
 
     <!-- System key options -->
     <string-array name="system_key_options">
-        <item>なし（未設定）</item>
+        <item>None (not set)</item>
         <item>Enter</item>
         <item>Space</item>
         <item>Ctrl</item>
@@ -85,17 +88,28 @@
         <item>F10</item>
         <item>F11</item>
         <item>F12</item>
-        <item>上矢印</item>
-        <item>下矢印</item>
-        <item>左矢印</item>
-        <item>右矢印</item>
-        <item>左クリック</item>
-        <item>右クリック</item>
-        <item>ホイール上</item>
-        <item>ホイール下</item>
+        <item>Up arrow</item>
+        <item>Down arrow</item>
+        <item>Left arrow</item>
+        <item>Right arrow</item>
+        <item>Left click</item>
+        <item>Right click</item>
+        <item>Wheel up</item>
+        <item>Wheel down</item>
     </string-array>
 
     <!-- Modes -->
-    <string name="mode_vn">VN操作</string>
-    <string name="mode_mouse">マウス</string>
+    <string name="mode_vn">VN Controls</string>
+    <string name="mode_mouse">Mouse</string>
+
+    <!-- JSON export/import -->
+    <string name="export_title">JSON Export</string>
+    <string name="export_copy_all">Copy all</string>
+    <string name="export_copied">Copied to clipboard</string>
+    <string name="export_save">Save file</string>
+    <string name="import_loaded">JSON loaded</string>
+    <string name="import_invalid">Invalid JSON format</string>
+    <string name="import_read_failed">Failed to read file: %1$s</string>
+    <string name="export_saved">JSON saved</string>
+    <string name="export_save_failed">Failed to save file: %1$s</string>
 </resources>

@@ -71,6 +71,10 @@ class MainActivity : Activity() {
 
     // ==================== Lifecycle ====================
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -151,7 +155,7 @@ class MainActivity : Activity() {
                     },
                 )
             }
-        })
+        }, onConfig = { json -> applyConfig(json) })
         padClient.start()
 
         updateMappingLabels()
@@ -161,6 +165,34 @@ class MainActivity : Activity() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
         if (::padClient.isInitialized) padClient.stop()
+    }
+
+    /** Applies language and touchpad settings received from WingRDP Display. */
+    private fun applyConfig(json: String) {
+        try {
+            val event = org.json.JSONObject(json)
+            if (event.optString("t") != "config") return
+            val language = LocaleHelper.normalize(
+                event.optString("uiLanguage", LocaleHelper.FOLLOW_SYSTEM)
+            )
+            val languageChanged = language != LocaleHelper.uiLanguage(this)
+            LocaleHelper.setUiLanguage(this, language)
+
+            val cursorSpeed = event.optDouble("cursorSpeed", 1.0).toFloat()
+            val scrollSpeed = event.optDouble("scrollSpeed", 1.0).toFloat()
+            val naturalScroll = event.optBoolean("naturalScroll", false)
+
+            runOnUiThread {
+                if (::mousePadView.isInitialized) {
+                    mousePadView.sensitivity = cursorSpeed.coerceIn(0.5f, 3.0f)
+                    mousePadView.scrollFactor = 1.5f * scrollSpeed.coerceIn(0.5f, 3.0f)
+                    mousePadView.naturalScroll = naturalScroll
+                }
+                if (languageChanged) recreate()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to parse config: ${e.message}")
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -551,10 +583,33 @@ class MainActivity : Activity() {
                 Log.w(TAG, "Failed to parse presets; using current mappings")
             }
         }
-        if (presets.isEmpty()) {
-            presets[DEFAULT_PRESET_NAME] = actionMappings.toMap()
+        val localizedDefault = getString(R.string.preset_default_label)
+        var renamedFrom: String? = null
+        if (!presets.containsKey(localizedDefault)) {
+            val oldName = listOf(DEFAULT_PRESET_NAME, "Default")
+                .distinct()
+                .firstOrNull { it != localizedDefault && presets.containsKey(it) }
+            if (oldName != null) {
+                val rebuilt =
+                    LinkedHashMap<String, Map<KeyEntry.Action, ActionMapping>>()
+                for ((key, value) in presets) {
+                    rebuilt[if (key == oldName) localizedDefault else key] = value
+                }
+                presets.clear()
+                presets.putAll(rebuilt)
+                renamedFrom = oldName
+            }
         }
-        val savedActive = prefs.getString(PREFS_KEY_ACTIVE_PRESET, null)
+        if (presets.isEmpty()) {
+            presets[localizedDefault] = actionMappings.toMap()
+        }
+        val savedActiveRaw = prefs.getString(PREFS_KEY_ACTIVE_PRESET, null)
+        val savedActive =
+            if (savedActiveRaw != null && savedActiveRaw == renamedFrom) {
+                localizedDefault
+            } else {
+                savedActiveRaw
+            }
         activePreset = if (savedActive != null && presets.containsKey(savedActive)) {
             savedActive
         } else {
@@ -623,7 +678,7 @@ class MainActivity : Activity() {
         updatePresetButtonLabel()
         settingsScreen.setAllMappings(actionMappings)
         settingsScreen.setPresets(presets.keys.toList(), activePreset)
-        Toast.makeText(this, "プリセット「$name」を適用しました", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.preset_applied, name), Toast.LENGTH_SHORT).show()
     }
 
     private fun showCreatePresetDialog() {
@@ -759,18 +814,18 @@ class MainActivity : Activity() {
 
     private fun showExportDialog(json: String) {
         AlertDialog.Builder(this)
-            .setTitle("JSONエクスポート")
-            .setPositiveButton("すべてコピー") { _, _ ->
+            .setTitle(R.string.export_title)
+            .setPositiveButton(R.string.export_copy_all) { _, _ ->
                 val clipboard =
                     getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 val clip = android.content.ClipData.newPlainText(
                     "WingRDPad-VN Settings", json
                 )
                 clipboard.setPrimaryClip(clip)
-                Toast.makeText(this, "クリップボードにコピーしました", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.export_copied, Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton("ファイル保存") { _, _ -> pickExportFile(json) }
-            .setNegativeButton("キャンセル", null)
+            .setNeutralButton(R.string.export_save) { _, _ -> pickExportFile(json) }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
@@ -812,13 +867,13 @@ class MainActivity : Activity() {
                         it.readBytes().decodeToString()
                     } ?: throw IllegalStateException("Could not read file")
                     if (importSettingsJson(json)) {
-                        Toast.makeText(this, "JSONを読み込みました", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, R.string.import_loaded, Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(this, "JSONの形式が不正です", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, R.string.import_invalid, Toast.LENGTH_LONG).show()
                     }
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to import JSON", e)
-                    Toast.makeText(this, "ファイル読み込み失敗: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.import_read_failed, e.message), Toast.LENGTH_LONG).show()
                 }
             }
             REQUEST_EXPORT_JSON -> {
@@ -830,10 +885,10 @@ class MainActivity : Activity() {
                     contentResolver.openOutputStream(uri)?.use {
                         it.write(json.toByteArray(Charsets.UTF_8))
                     } ?: throw IllegalStateException("Could not open output file")
-                    Toast.makeText(this, "JSONを保存しました", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.export_saved, Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to export JSON", e)
-                    Toast.makeText(this, "ファイル保存失敗: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.export_save_failed, e.message), Toast.LENGTH_LONG).show()
                 }
             }
         }

@@ -149,7 +149,7 @@ class BacklogButton @JvmOverloads constructor(
             baseline += mappingHeight + gap
         }
         canvas.drawText(
-            "スワイプでスクロール",
+            context.getString(R.string.backlog_swipe_hint),
             centerX,
             baseline - hintPaint.ascent(),
             hintPaint,
