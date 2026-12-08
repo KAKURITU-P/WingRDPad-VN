@@ -2,7 +2,6 @@ package com.kakuritu.wingrdpad.vn
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -34,12 +33,6 @@ class VnActionButton @JvmOverloads constructor(
             invalidate()
         }
 
-    var accentColor: Int = Color.parseColor("#3D7EA6")
-        set(value) {
-            field = value
-            invalidate()
-        }
-
     var labelTextSizeSp: Float = 24f
 
     var onTrigger: (() -> Unit)? = null
@@ -47,9 +40,7 @@ class VnActionButton @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val cornerRadius = 4f * density
     private val strokeWidth = 1.5f * density
-    private val accentBarWidth = 5f * density
     private val rect = RectF()
-    private val accentBarRect = RectF()
 
     private val surfaceColor = ContextCompat.getColor(context, R.color.key)
     private val pressedColor = ContextCompat.getColor(context, R.color.key_pressed)
@@ -63,7 +54,6 @@ class VnActionButton @JvmOverloads constructor(
         strokeWidth = this@VnActionButton.strokeWidth
         color = borderColor
     }
-    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = labelColor
         textAlign = Paint.Align.CENTER
@@ -94,22 +84,6 @@ class VnActionButton @JvmOverloads constructor(
         backgroundPaint.color = if (pressed) pressedColor else surfaceColor
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, backgroundPaint)
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, borderPaint)
-
-        // 左端のアクセントバー（WingRDP のキーに合わせた控えめな色分け）
-        val barInset = 6f * density
-        accentBarRect.set(
-            strokeWidth + 1.5f * density,
-            strokeWidth + barInset,
-            strokeWidth + 1.5f * density + accentBarWidth,
-            height - strokeWidth - barInset,
-        )
-        accentPaint.color = accentColor
-        canvas.drawRoundRect(
-            accentBarRect,
-            accentBarWidth / 2f,
-            accentBarWidth / 2f,
-            accentPaint,
-        )
 
         labelPaint.textSize = labelTextSizeSp * density
         mappingPaint.textSize = 11f * density

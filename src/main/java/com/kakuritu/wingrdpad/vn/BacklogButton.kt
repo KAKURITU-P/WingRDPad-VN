@@ -2,7 +2,6 @@ package com.kakuritu.wingrdpad.vn
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -39,12 +38,6 @@ class BacklogButton @JvmOverloads constructor(
             invalidate()
         }
 
-    var accentColor: Int = Color.parseColor("#6B5B95")
-        set(value) {
-            field = value
-            invalidate()
-        }
-
     var labelTextSizeSp: Float = 24f
 
     var onTrigger: (() -> Unit)? = null
@@ -64,7 +57,6 @@ class BacklogButton @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val cornerRadius = 4f * density
     private val strokeWidth = 1.5f * density
-    private val accentBarWidth = 5f * density
     private val wheelStepPx = 34f * density
     private val flickThresholdPx = 36f * density
     private val flickMaxTimeMs = 1000L
@@ -72,7 +64,6 @@ class BacklogButton @JvmOverloads constructor(
     private val tapMaxTimeMs = 500L
 
     private val rect = RectF()
-    private val accentBarRect = RectF()
     private val surfaceColor = ContextCompat.getColor(context, R.color.key)
     private val pressedColor = ContextCompat.getColor(context, R.color.key_pressed)
     private val borderColor = ContextCompat.getColor(context, R.color.key_border)
@@ -86,7 +77,6 @@ class BacklogButton @JvmOverloads constructor(
         strokeWidth = this@BacklogButton.strokeWidth
         color = borderColor
     }
-    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = labelColor
         textAlign = Paint.Align.CENTER
@@ -124,21 +114,6 @@ class BacklogButton @JvmOverloads constructor(
         backgroundPaint.color = if (pressed) pressedColor else surfaceColor
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, backgroundPaint)
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, borderPaint)
-
-        val barInset = 6f * density
-        accentBarRect.set(
-            strokeWidth + 1.5f * density,
-            strokeWidth + barInset,
-            strokeWidth + 1.5f * density + accentBarWidth,
-            height - strokeWidth - barInset,
-        )
-        accentPaint.color = accentColor
-        canvas.drawRoundRect(
-            accentBarRect,
-            accentBarWidth / 2f,
-            accentBarWidth / 2f,
-            accentPaint,
-        )
 
         labelPaint.textSize = labelTextSizeSp * density
         mappingPaint.textSize = 11f * density

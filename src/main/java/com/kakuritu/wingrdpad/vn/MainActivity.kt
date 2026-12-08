@@ -320,21 +320,18 @@ class MainActivity : Activity() {
         btnEsc = VnActionButton(this).apply {
             label = getString(R.string.btn_esc)
             labelTextSizeSp = 18f
-            accentColor = color(R.color.text_muted)
             onTrigger = { sendEsc() }
         }
 
         btnAuto = VnActionButton(this).apply {
             label = getString(R.string.btn_auto)
             labelTextSizeSp = 26f
-            accentColor = color(R.color.accent_auto)
             onTrigger = { sendKeySequence(KeyEntry.Action.AUTO) }
         }
 
         btnBacklog = BacklogButton(this).apply {
             label = getString(R.string.btn_backlog)
             labelTextSizeSp = 26f
-            accentColor = color(R.color.accent_backlog)
             onTrigger = { sendKeySequence(KeyEntry.Action.BACKLOG) }
             onScroll = { dy -> padClient.send(EventJson.scroll(0, dy)) }
             onFlick = { up -> sendBacklogPageKey(up) }
@@ -354,7 +351,6 @@ class MainActivity : Activity() {
         btnForward = VnActionButton(this).apply {
             label = getString(R.string.btn_forward)
             labelTextSizeSp = 40f
-            accentColor = color(R.color.accent_forward)
             onTrigger = { sendKeySequence(KeyEntry.Action.FORWARD) }
         }
 
