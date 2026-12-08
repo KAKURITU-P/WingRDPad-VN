@@ -82,6 +82,7 @@ class MainActivity : Activity() {
         }
 
         buildStatusBar()
+        buildPresetBar()
         buildContentArea()
 
         settingsScreen = SettingsScreen(this).apply {
@@ -189,13 +190,6 @@ class MainActivity : Activity() {
             )
         }
 
-        btnPreset = Button(this).apply {
-            styleKeyButton(this, textSizeSp = 12f)
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setOnClickListener { showPresetPicker() }
-        }
-
         btnSettings = Button(this).apply {
             text = getString(R.string.btn_settings)
             styleKeyButton(this)
@@ -237,23 +231,38 @@ class MainActivity : Activity() {
         statusBar.addView(statusDot, LinearLayout.LayoutParams(
             dp(32), ViewGroup.LayoutParams.MATCH_PARENT
         ))
-        statusBar.addView(btnPreset, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f
-        ).apply {
-            marginStart = dp(3)
-            marginEnd = dp(3)
-            topMargin = dp(4)
-            bottomMargin = dp(4)
-        })
         statusBar.addView(btnSettings, buttonParams())
         statusBar.addView(btnSave, buttonParams())
         statusBar.addView(btnLoad, buttonParams())
         statusBar.addView(btnMouse, buttonParams())
 
-        updatePresetButtonLabel()
-
         mainColumn.addView(statusBar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.14f
+        ))
+    }
+
+    /** ステータスバーの下段にプリセット切替を配置する。 */
+    private fun buildPresetBar() {
+        val presetBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(color(R.color.status_bar_bg))
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+
+        btnPreset = Button(this).apply {
+            styleKeyButton(this, textSizeSp = 12f)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setOnClickListener { showPresetPicker() }
+        }
+        updatePresetButtonLabel()
+
+        presetBar.addView(btnPreset, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ).apply { setMargins(dp(5), dp(3), dp(5), dp(3)) })
+
+        mainColumn.addView(presetBar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
         ))
     }
 
@@ -580,7 +589,7 @@ class MainActivity : Activity() {
     /** ステータスバーのプリセットボタンへ現在のプリセット名を表示する。 */
     private fun updatePresetButtonLabel() {
         if (!::btnPreset.isInitialized) return
-        btnPreset.text = "$activePreset ▾"
+        btnPreset.text = getString(R.string.settings_presets) + ": " + activePreset + " ▾"
         btnPreset.contentDescription =
             getString(R.string.settings_presets) + ": " + activePreset
     }
