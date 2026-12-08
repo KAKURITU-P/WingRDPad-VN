@@ -36,7 +36,7 @@
     <color name="touch_handle">#6B7C8D</color>
     <color name="touch_click_zone">#D3E2EE</color>
     <color name="toggle_on">#03A1FC</color>
-    <color name="ic_launcher_background">#00E5F0</color>
+    <color name="ic_launcher_background">#00E5FF</color>
 
     <!-- Legacy aliases kept for existing UI code -->
     <color name="status_bar_bg">#E8EEF4</color>
