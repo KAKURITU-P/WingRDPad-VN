@@ -18,7 +18,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 
@@ -28,7 +27,7 @@ import androidx.core.content.ContextCompat
  */
 class MainActivity : Activity() {
 
-    private lateinit var statusText: TextView
+    private lateinit var statusDot: ConnectionDot
     private lateinit var rootFrame: FrameLayout
     private lateinit var mainColumn: LinearLayout
     private lateinit var statusBar: LinearLayout
@@ -132,18 +131,20 @@ class MainActivity : Activity() {
         padClient = PadClient(this, onStateChange = { state ->
             Log.d(TAG, "Connection state changed: $state")
             runOnUiThread {
-                statusText.text = when (state) {
-                    PadClient.ConnectionState.CONNECTED -> getString(R.string.status_connected)
-                    PadClient.ConnectionState.RETRYING -> getString(R.string.status_disconnected)
-                    else -> getString(R.string.status_connecting)
-                }
-                statusText.setTextColor(color(
+                statusDot.setState(
+                    color(
+                        when (state) {
+                            PadClient.ConnectionState.CONNECTED -> R.color.success
+                            PadClient.ConnectionState.RETRYING -> R.color.error
+                            else -> R.color.text_hint
+                        }
+                    ),
                     when (state) {
-                        PadClient.ConnectionState.CONNECTED -> R.color.success
-                        PadClient.ConnectionState.RETRYING -> R.color.error
-                        else -> R.color.text_muted
-                    }
-                ))
+                        PadClient.ConnectionState.CONNECTED -> getString(R.string.status_connected)
+                        PadClient.ConnectionState.RETRYING -> getString(R.string.status_disconnected)
+                        else -> getString(R.string.status_connecting)
+                    },
+                )
             }
         })
         padClient.start()
@@ -179,12 +180,11 @@ class MainActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
 
-        statusText = TextView(this).apply {
-            text = getString(R.string.status_connecting)
-            textSize = 11f
-            setTextColor(color(R.color.text_muted))
-            maxLines = 1
-            setPadding(dp(10), 0, dp(4), 0)
+        statusDot = ConnectionDot(this).apply {
+            setState(
+                color(R.color.text_hint),
+                getString(R.string.status_connecting),
+            )
         }
 
         btnSettings = Button(this).apply {
@@ -225,8 +225,8 @@ class MainActivity : Activity() {
                 bottomMargin = dp(4)
             }
         }
-        statusBar.addView(statusText, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 0.32f
+        statusBar.addView(statusDot, LinearLayout.LayoutParams(
+            dp(40), ViewGroup.LayoutParams.MATCH_PARENT
         ))
         statusBar.addView(btnSettings, buttonParams())
         statusBar.addView(btnSave, buttonParams())
