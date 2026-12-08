@@ -2,7 +2,7 @@
 
 > 📖 日本語版はこちら / For the Japanese version, please see [README.ja.md](./README.ja.md).
 
-An Input app specialized for visual novel (VN) controls on the LG Wing second screen.
+A WingRDP-specific Input app specialized for visual novel (VN) controls on the LG Wing second screen.
 
 It connects to the WingRDP Display local input server (`127.0.0.1:3390`) and sends key and mouse events as newline-delimited JSON.
 

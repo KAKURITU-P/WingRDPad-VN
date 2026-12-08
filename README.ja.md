@@ -2,7 +2,7 @@
 
 > 📖 For the English version, please see [README.md](./README.md).
 
-LG Wing のセカンドスクリーンで使う、ビジュアルノベル（VN）操作に特化した Input アプリです。
+WingRDP用のInputアプリで、LG Wingセカンドスクリーンでのビジュアルノベル（VN）操作に特化しています。
 
 WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）へ接続し、改行区切り JSON でキーやマウス操作を送信します。
 
