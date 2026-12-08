@@ -3,7 +3,6 @@ package com.kakuritu.wingrdpad.vn
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +21,7 @@ import kotlin.math.hypot
  * - 1 本指長押し: 左ボタン押下（ドラッグ可）、離すと解放
  * - 2 本指タップ: 右クリック
  * - 2 本指ドラッグ: スクロール
+ * - 右端のスクロール帯: 1 本指でスクロール
  * - 下部のボタン: 左 / 右クリック（押しっぱなしでドラッグ可）
  */
 class MousePadView @JvmOverloads constructor(
@@ -39,6 +39,7 @@ class MousePadView @JvmOverloads constructor(
     private enum class Gesture {
         IDLE,
         MOVE,
+        SCROLL,
         TWO_FINGER_SCROLL,
         BUTTON_LEFT,
         BUTTON_RIGHT,
@@ -73,20 +74,26 @@ class MousePadView @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
     private val buttonStripHeightPx = 54f * density
-    private val buttonLeftLabel = context.getString(R.string.trackpad_btn_left)
-    private val buttonRightLabel = context.getString(R.string.trackpad_btn_right)
     private val bgPaint = Paint().apply {
         color = ContextCompat.getColor(context, R.color.touch_bg)
     }
-    private val lanePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2f * density
+        strokeWidth = 3f * density
         color = ContextCompat.getColor(context, R.color.touch_lane)
     }
-    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.key_pressed)
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    private val scrollPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.touch_handle)
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
+    }
+    private val scrollAreaPaint = Paint().apply {
+        color = ContextCompat.getColor(context, R.color.touch_scroll)
     }
     private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -99,12 +106,6 @@ class MousePadView @JvmOverloads constructor(
     private val buttonPressedPaint = Paint().apply {
         color = ContextCompat.getColor(context, R.color.key_pressed)
     }
-    private val buttonTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.key_text)
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT
-    }
-    private val laneRect = RectF()
 
     private val longPressRunnable = Runnable {
         if (gesture == Gesture.MOVE &&
@@ -124,51 +125,69 @@ class MousePadView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
         val stripTop = moveAreaBottom()
-        val inset = 10f * density
-        laneRect.set(inset, inset, width - inset, (stripTop - inset).coerceAtLeast(inset))
-        canvas.drawRoundRect(laneRect, 16f * density, 16f * density, lanePaint)
+        val sLeft = scrollLeft()
 
-        drawButtonStrip(canvas, stripTop)
+        // 右端のスクロール帯（WingRDP Input 標準）
+        canvas.drawRect(sLeft, 0f, width.toFloat(), height.toFloat(), scrollAreaPaint)
+        canvas.drawLine(sLeft, 0f, sLeft, height.toFloat(), dividerPaint)
 
-        titlePaint.textSize = minOf(30f * density, stripTop * 0.09f)
-            .coerceAtLeast(16f * density)
+        drawButtonStrip(canvas, stripTop, sLeft)
 
-        val centerX = width / 2f
-        val titleY = stripTop / 2f -
-            (titlePaint.descent() + titlePaint.ascent()) / 2f
-        canvas.drawText("TRACKPAD", centerX, titleY, titlePaint)
+        // 移動エリアのガイド（円形リング）
+        val moveCenterX = sLeft / 2f
+        val moveCenterY = stripTop / 2f
+        val radius = minOf(sLeft, stripTop) * 0.30f
+        if (radius > 0f) {
+            canvas.drawCircle(moveCenterX, moveCenterY, radius, ringPaint)
+        }
+        guidePaint.textSize = minOf(26f * density, radius * 0.42f)
+            .coerceAtLeast(12f * density)
+        canvas.drawText(
+            "TRACKPAD",
+            moveCenterX,
+            centeredBaseline(moveCenterY, guidePaint),
+            guidePaint,
+        )
+
+        scrollPaint.textSize = minOf(14f * density, (width - sLeft) * 0.30f)
+            .coerceAtLeast(9f * density)
+        canvas.drawText(
+            "SCROLL",
+            (sLeft + width) / 2f,
+            centeredBaseline(height / 2f, scrollPaint),
+            scrollPaint,
+        )
     }
 
     private fun moveAreaBottom(): Float =
         (height - buttonStripHeightPx).coerceAtLeast(0f)
 
+    private fun scrollLeft(): Float = width * (1f - SCROLL_STRIP_RATIO)
+
+    private fun isScrollZone(x: Float): Boolean = x >= scrollLeft()
+
+    private fun centeredBaseline(centerY: Float, paint: Paint): Float =
+        centerY - (paint.descent() + paint.ascent()) / 2f
+
     /**
-     * 下部の左右クリックボタンを描画する。
+     * 下部の左右クリックボタンを描画する（ラベルなし）。
      * 左半分 = 左クリック、右半分 = 右クリック。
      */
-    private fun drawButtonStrip(canvas: Canvas, top: Float) {
+    private fun drawButtonStrip(canvas: Canvas, top: Float, right: Float) {
         val bottom = height.toFloat()
-        if (top >= bottom) return
-        val midX = width / 2f
+        if (top >= bottom || right <= 0f) return
+        val midX = right / 2f
 
-        canvas.drawRect(0f, top, width.toFloat(), bottom, buttonPaint)
-        canvas.drawLine(0f, top, width.toFloat(), top, dividerPaint)
+        canvas.drawRect(0f, top, right, bottom, buttonPaint)
+        canvas.drawLine(0f, top, right, top, dividerPaint)
         canvas.drawLine(midX, top, midX, bottom, dividerPaint)
 
         if (gesture == Gesture.BUTTON_LEFT) {
             canvas.drawRect(0f, top, midX, bottom, buttonPressedPaint)
         }
         if (gesture == Gesture.BUTTON_RIGHT) {
-            canvas.drawRect(midX, top, width.toFloat(), bottom, buttonPressedPaint)
+            canvas.drawRect(midX, top, right, bottom, buttonPressedPaint)
         }
-
-        buttonTextPaint.textSize = minOf(18f * density, (bottom - top) * 0.38f)
-            .coerceAtLeast(11f * density)
-        val centerY = (top + bottom) / 2f
-        val baseline =
-            centerY - (buttonTextPaint.descent() + buttonTextPaint.ascent()) / 2f
-        canvas.drawText(buttonLeftLabel, midX / 2f, baseline, buttonTextPaint)
-        canvas.drawText(buttonRightLabel, (midX + width) / 2f, baseline, buttonTextPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -197,9 +216,13 @@ class MousePadView @JvmOverloads constructor(
         totalDist = 0f
 
         if (y >= moveAreaBottom()) {
-            // 下部ボタン帯: 左半分 = 左クリック、右半分 = 右クリック
+            // 下部: 右端はスクロール帯、それ以外は左右クリックボタン
+            if (isScrollZone(x)) {
+                gesture = Gesture.SCROLL
+                return
+            }
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            if (x < width / 2f) {
+            if (x < scrollLeft() / 2f) {
                 gesture = Gesture.BUTTON_LEFT
                 listener?.onButton("left", true)
             } else {
@@ -210,6 +233,12 @@ class MousePadView @JvmOverloads constructor(
             return
         }
 
+        if (isScrollZone(x)) {
+            // 右端スクロール帯: 1本指スクロール
+            gesture = Gesture.SCROLL
+            return
+        }
+
         gesture = Gesture.MOVE
         handler.postDelayed(longPressRunnable, LONG_PRESS_TIME)
     }
@@ -217,7 +246,7 @@ class MousePadView @JvmOverloads constructor(
     private fun handlePointerDown(event: MotionEvent) {
         val newId = event.getPointerId(event.actionIndex)
         when (gesture) {
-            Gesture.MOVE -> {
+            Gesture.MOVE, Gesture.SCROLL -> {
                 handler.removeCallbacks(longPressRunnable)
                 if (leftButtonHeld) return
                 val firstId = activePointerId
@@ -241,7 +270,8 @@ class MousePadView @JvmOverloads constructor(
             Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> {
                 // ボタンを押したまま、もう一方の指でカーソルを動かせる（ドラッグ）
                 if (movePointerId == NO_POINTER &&
-                    event.getY(event.actionIndex) < moveAreaBottom()
+                    event.getY(event.actionIndex) < moveAreaBottom() &&
+                    !isScrollZone(event.getX(event.actionIndex))
                 ) {
                     movePointerId = newId
                     setLastPosition(event, newId)
@@ -254,6 +284,7 @@ class MousePadView @JvmOverloads constructor(
     private fun handleMove(event: MotionEvent) {
         when (gesture) {
             Gesture.MOVE -> moveActivePointer(event)
+            Gesture.SCROLL -> scrollActivePointer(event)
             Gesture.TWO_FINGER_SCROLL -> scrollWithTwoPointers(event)
             Gesture.BUTTON_LEFT, Gesture.BUTTON_RIGHT -> moveHeldButtonPointer(event)
             Gesture.IDLE -> Unit
@@ -283,6 +314,20 @@ class MousePadView @JvmOverloads constructor(
             handler.removeCallbacks(longPressRunnable)
         }
         emitMove(dx, dy)
+        lastX = x
+        lastY = y
+    }
+
+    private fun scrollActivePointer(event: MotionEvent) {
+        val index = event.findPointerIndex(activePointerId)
+        if (index < 0) return
+        val x = event.getX(index)
+        val y = event.getY(index)
+        val direction = if (naturalScroll) -1f else 1f
+        val scaledY = (y - lastY) * scrollFactor * direction + scrollRemainderY
+        val scrollY = scaledY.toInt()
+        scrollRemainderY = scaledY - scrollY
+        if (scrollY != 0) listener?.onScroll(0, scrollY)
         lastX = x
         lastY = y
     }
@@ -321,7 +366,7 @@ class MousePadView @JvmOverloads constructor(
         val liftedId = event.getPointerId(event.actionIndex)
         when (gesture) {
             Gesture.TWO_FINGER_SCROLL -> handleTwoFingerPointerUp(event, liftedId)
-            Gesture.MOVE -> {
+            Gesture.MOVE, Gesture.SCROLL -> {
                 if (liftedId == activePointerId) {
                     val remainingId = remainingPointerId(event, liftedId)
                     if (remainingId == NO_POINTER) {
@@ -383,7 +428,23 @@ class MousePadView @JvmOverloads constructor(
             }
             activePointerId = remainingId
             setLastPosition(event, remainingId)
-            gesture = Gesture.MOVE
+            val inButtonStrip = lastY >= moveAreaBottom()
+            gesture = when {
+                inButtonStrip && isScrollZone(lastX) -> Gesture.SCROLL
+                inButtonStrip && lastX < scrollLeft() / 2f -> {
+                    listener?.onButton("left", true)
+                    Gesture.BUTTON_LEFT
+                }
+                inButtonStrip -> {
+                    listener?.onButton("right", true)
+                    Gesture.BUTTON_RIGHT
+                }
+                isScrollZone(lastX) -> Gesture.SCROLL
+                else -> Gesture.MOVE
+            }
+            if (gesture == Gesture.BUTTON_LEFT || gesture == Gesture.BUTTON_RIGHT) {
+                invalidate()
+            }
             longPressFired = false
             suppressTap = true
             downTime = event.eventTime
@@ -443,7 +504,7 @@ class MousePadView @JvmOverloads constructor(
                 listener?.onButton("right", false)
                 invalidate()
             }
-            Gesture.IDLE -> Unit
+            Gesture.SCROLL, Gesture.IDLE -> Unit
         }
         resetGestureState()
     }
@@ -532,6 +593,7 @@ class MousePadView @JvmOverloads constructor(
 
     companion object {
         private const val NO_POINTER = -1
+        private const val SCROLL_STRIP_RATIO = 0.16f
         private const val TAP_MAX_DIST = 24f
         private const val TAP_MAX_TIME = 280L
         private const val LONG_PRESS_TIME = 420L
