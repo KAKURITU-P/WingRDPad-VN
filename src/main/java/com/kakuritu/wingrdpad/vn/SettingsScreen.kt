@@ -567,7 +567,7 @@ class SettingsScreen @JvmOverloads constructor(
             .show()
     }
 
-    /** Apache License 2.0 と上流 WingRDP の表記をアプリ内で表示する。 */
+    /** Apache License 2.0 とサードパーティライセンス（WingRDP）の表記をアプリ内で表示する。 */
     private fun showLicenseDialog() {
         val textView = TextView(context).apply {
             text = context.getString(R.string.license_notice)
