@@ -411,8 +411,11 @@ class MainActivity : Activity() {
             ?.entries
             ?.any { it.isExtended && (it.systemKeyCode == 0x49 || it.systemKeyCode == 0x51) }
             ?: false
+        val sanobaPreset = builtinPresets()["サノバウィッチ"]
+        val isSanobaAssignments = sanobaPreset != null &&
+            KeyEntry.Action.values().all { actionMappings[it] == sanobaPreset[it] }
         btnBacklog.flickMode =
-            activePreset in setOf("サノバウィッチ", "天神乱漫") || backlogHasPageKey
+            isSanobaAssignments || activePreset in setOf("サノバウィッチ", "天神乱漫") || backlogHasPageKey
         btnForward.mappingText = KeyCatalog.mappingSummary(
             this, actionMappings[KeyEntry.Action.FORWARD]
         )
@@ -648,29 +651,32 @@ class MainActivity : Activity() {
         Log.d(TAG, "Loaded ${presets.size} preset(s); active=$activePreset")
     }
 
-    /** 作品別ビルトインプリセットを登録／差し替えする（削除済みの場合は再追加しない）。 */
+    /**
+     * 作品名付きビルトインプリセットは配布しない。
+     * 既存インストールに残っている未編集の作品名プリセットだけを取り除く
+     * （既定プリセットの中身はサノバウィッチ参考の割り当てのまま）。
+     */
     private fun seedBuiltinPresets(prefs: SharedPreferences) {
         val storedVersion = maxOf(
             prefs.getInt(PREFS_KEY_BUILTIN_VERSION, 0),
             if (prefs.getBoolean(PREFS_KEY_BUILTIN_SEEDED, false)) 1 else 0,
         )
-        if (storedVersion >= 2) return
-        val builtins = builtinPresets()
-        if (storedVersion == 1) {
-            val oldBuiltins = oldBuiltinPresets()
-            for ((name, mappings) in builtins) {
-                val current = presets[name]
-                if (current == null || current == oldBuiltins[name]) {
-                    presets[name] = mappings
+        if (storedVersion >= 3) return
+        if (storedVersion >= 1) {
+            val singles = builtinPresets()
+            val olds = oldBuiltinPresets()
+            for ((name, single) in singles) {
+                val current = presets[name] ?: continue
+                if (current == single || current == olds[name]) {
+                    presets.remove(name)
                 }
             }
-        } else {
-            for ((name, mappings) in builtins) {
-                if (!presets.containsKey(name)) presets[name] = mappings
+            if (activePreset in singles.keys && !presets.containsKey(activePreset)) {
+                activePreset = presets.keys.firstOrNull() ?: activePreset
             }
         }
         prefs.edit()
-            .putInt(PREFS_KEY_BUILTIN_VERSION, 2)
+            .putInt(PREFS_KEY_BUILTIN_VERSION, 3)
             .putBoolean(PREFS_KEY_BUILTIN_SEEDED, true)
             .apply()
     }

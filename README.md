@@ -83,7 +83,6 @@ Key assignments can be saved as named presets.
 - New duplicates the current assignments
 - Presets can be renamed, deleted, and switched (at least one preset is required)
 - Switch presets from the row below the status bar ("Presets: <current name>")
-- Built-in presets for サノバウィッチ, 天神乱漫, and ティンクル☆くるせいだーす are included
 - The shipped Default preset contains the サノバウィッチ assignments (its name remains Default/既定)
 
 Export can copy the JSON to the clipboard or save it to a file at a location you choose. The exported JSON contains all presets, including the selected one.
