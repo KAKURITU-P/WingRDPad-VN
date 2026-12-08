@@ -112,7 +112,7 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 
 ## インストールと使い方
 
-1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V0.0.1) から `WingRDPad-VN-debug.apk` をダウンロードします
+1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V0.0.1) から `WingRDPad-VN.apk` をダウンロードします
 2. Android 端末にインストールします
 3. WingRDP Display を起動し、RDP セッションを接続します
 4. WingRDPad VN を起動します
@@ -128,21 +128,21 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 
 Android SDK が自動検出できない環境では、`local.properties` に `sdk.dir` を設定するか、`ANDROID_HOME` を設定してください。
 
-### デバッグビルド
+### リリースビルド
 
 Windows（PowerShell）の場合:
 
 ```powershell
-.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease
 ```
 
 生成される APK:
 
 ```text
-build\outputs\apk\debug\WingRDPad-VN-debug.apk
+build\outputs\apk\release\WingRDPad-VN.apk
 ```
 
-現在の `build.gradle.kts` には release 用の `signingConfig` が設定されていないため、デバッグビルドは Android の debug 署名で署名されます。正式な配布を行う場合は、release 用 keystore と署名設定を用意してください。
+配布用ビルドは、WingRDP と同じ正規の release 署名鍵で署名されます。署名情報は `local.properties` の `WINGRDP_RELEASE_STORE_FILE`、`WINGRDP_RELEASE_STORE_PASSWORD`、`WINGRDP_RELEASE_KEY_ALIAS`、`WINGRDP_RELEASE_KEY_PASSWORD` から読み込まれます（`local.properties` は Git 管理対象外です）。署名情報が設定されていない環境では、誤って debug 署名で配布しないよう `assembleRelease` は失敗します。開発用の `assembleDebug` は従来どおり debug 署名です。
 
 ## 接続プロトコル
 
@@ -188,4 +188,4 @@ WingRDPad VN は [Apache License 2.0](LICENSE) で公開されています。ア
 
 - 本アプリ単体では動作しません。WingRDP Display 側でローカル入力サーバーが起動している必要があります。
 - LG Wing のセカンドスクリーンでの利用を想定したレイアウトです。
-- 現在の公開 APK はデバッグ署名付きビルドです。
+- 公開ビルドは WingRDP と同じ正規鍵で署名しています。以前の debug 署名版を入れている端末では、上書き更新できず一度アンインストールが必要です。
