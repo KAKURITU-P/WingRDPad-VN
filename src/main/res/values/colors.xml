@@ -1,42 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light theme colors -->
-    <color name="status_bar_bg">#E3F2FD</color>
-    <color name="content_bg">#FFFFFF</color>
-    <color name="btn_primary">#1976D2</color>
-    <color name="btn_primary_pressed">#1565C0</color>
-    <color name="btn_secondary">#F57C00</color>
-    <color name="btn_secondary_pressed">#EF6C00</color>
-    <color name="btn_toggle_on">#2E7D32</color>
-    <color name="btn_toggle_off">#BDBDBD</color>
-    <color name="btn_save_progress">#2E7D32</color>
-    <color name="btn_save_progress_end">#66BB6A</color>
-    <color name="btn_load_progress">#EF6C00</color>
-    <color name="btn_load_progress_end">#C62828</color>
-    <color name="text_primary">#1A1A1A</color>
-    <color name="text_secondary">#5F6368</color>
-    <color name="divider">#E0E0E0</color>
+    <!-- WingRDP Input standard palette (light) -->
+    <color name="app_bg">#F4F7FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_alt">#EDF2F7</color>
+    <color name="border">#A0B4C8</color>
+    <color name="border_alt">#C6D4E1</color>
+    <color name="text_primary">#1A2027</color>
+    <color name="text_strong">#0D141B</color>
+    <color name="text_secondary">#5A6B7A</color>
+    <color name="text_muted">#5A6B7A</color>
+    <color name="text_hint">#8494A3</color>
+    <color name="label">#1F5C8B</color>
+    <color name="accent">#2E6FA0</color>
+    <color name="success">#21825B</color>
+    <color name="error">#B23A3A</color>
+    <color name="button">#D8E2EC</color>
+    <color name="button_alt">#C6D3DF</color>
+    <color name="button_text">#1A2027</color>
+    <color name="dropdown">#FFFFFF</color>
+    <color name="input_bg">#E8EEF4</color>
+    <color name="key">#FFFFFF</color>
+    <color name="key_pressed">#C9D6E3</color>
+    <color name="key_modifier">#D6E0EA</color>
+    <color name="key_modifier_on">#03A1FC</color>
+    <color name="key_accent">#03A1FC</color>
+    <color name="key_fn">#805B78</color>
+    <color name="key_border">#A8B8C8</color>
+    <color name="key_text">#1A2027</color>
+    <color name="key_text_muted">#7A8A99</color>
+    <color name="touch_bg">#EDF2F7</color>
+    <color name="touch_lane">#D3DDE7</color>
+    <color name="touch_scroll">#E2E8F0</color>
+    <color name="touch_lane_alt">#C4D2DF</color>
+    <color name="touch_handle">#6B7C8D</color>
+    <color name="touch_click_zone">#D3E2EE</color>
+    <color name="toggle_on">#03A1FC</color>
 
-    <!-- VN button accents -->
-    <color name="accent_auto">#3D7EA6</color>
-    <color name="accent_backlog">#6B5B95</color>
-    <color name="accent_forward">#2E7D5B</color>
-
-    <!-- Touchpad colors -->
-    <color name="touch_bg">#F5F7FA</color>
-    <color name="touch_lane">#DDE3EA</color>
-    <color name="touch_lane_alt">#BFC8D2</color>
-    <color name="touch_scroll">#BBDEFB</color>
-    <color name="touch_handle">#1976D2</color>
-
-    <!-- Key mapping colors -->
-    <color name="key_bg">#EEF1F6</color>
-    <color name="key_pressed">#D7DEE8</color>
-    <color name="slot_empty">#EEEEEE</color>
-    <color name="slot_filled">#BBDEFB</color>
-
-    <!-- Settings overlay -->
-    <color name="settings_bg">#FAFBFF</color>
+    <!-- Legacy aliases kept for existing UI code -->
+    <color name="status_bar_bg">#E8EEF4</color>
+    <color name="content_bg">#F4F7FA</color>
+    <color name="btn_primary">#03A1FC</color>
+    <color name="btn_secondary">#C6D3DF</color>
+    <color name="btn_toggle_on">#03A1FC</color>
+    <color name="btn_save_progress">#21825B</color>
+    <color name="btn_save_progress_end">#2FA36F</color>
+    <color name="btn_load_progress">#C77C2E</color>
+    <color name="btn_load_progress_end">#B23A3A</color>
+    <color name="accent_auto">#1F5C8B</color>
+    <color name="accent_backlog">#805B78</color>
+    <color name="accent_forward">#2E6FA0</color>
+    <color name="key_bg">#FFFFFF</color>
+    <color name="divider">#C4D2DF</color>
+    <color name="slot_empty">#F4F7FA</color>
+    <color name="slot_filled">#D6E0EA</color>
+    <color name="settings_bg">#E8EEF4</color>
     <color name="settings_card">#FFFFFF</color>
-    <color name="settings_input">#ECEFF1</color>
+    <color name="settings_input">#EDF2F7</color>
 </resources>

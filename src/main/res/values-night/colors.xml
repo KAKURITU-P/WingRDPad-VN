@@ -1,42 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark theme colors -->
-    <color name="status_bar_bg">#101018</color>
-    <color name="content_bg">#0B0B12</color>
-    <color name="btn_primary">#3D7EA6</color>
-    <color name="btn_primary_pressed">#336A8C</color>
-    <color name="btn_secondary">#C77C2E</color>
-    <color name="btn_secondary_pressed">#A9631F</color>
-    <color name="btn_toggle_on">#2E7D32</color>
-    <color name="btn_toggle_off">#33333F</color>
-    <color name="btn_save_progress">#2E7D32</color>
-    <color name="btn_save_progress_end">#66BB6A</color>
-    <color name="btn_load_progress">#EF6C00</color>
-    <color name="btn_load_progress_end">#C62828</color>
-    <color name="text_primary">#F5F5F7</color>
-    <color name="text_secondary">#A8A8B4</color>
-    <color name="divider">#2A2A38</color>
+    <!-- WingRDP Input standard palette (dark) -->
+    <color name="app_bg">#101418</color>
+    <color name="surface">#202B36</color>
+    <color name="surface_alt">#18212A</color>
+    <color name="border">#6686A3</color>
+    <color name="border_alt">#35495A</color>
+    <color name="text_primary">#ECEFF4</color>
+    <color name="text_strong">#F1F5F9</color>
+    <color name="text_secondary">#AAB7C4</color>
+    <color name="text_muted">#AAB7C4</color>
+    <color name="text_hint">#7B8894</color>
+    <color name="label">#B8D8FF</color>
+    <color name="accent">#4A90C4</color>
+    <color name="success">#7FE3A0</color>
+    <color name="error">#E37F7F</color>
+    <color name="button">#2E3440</color>
+    <color name="button_alt">#3A4553</color>
+    <color name="button_text">#FFFFFF</color>
+    <color name="dropdown">#202B36</color>
+    <color name="input_bg">#20242B</color>
+    <color name="key">#2E3440</color>
+    <color name="key_pressed">#4C566A</color>
+    <color name="key_modifier">#3B4252</color>
+    <color name="key_modifier_on">#5E81AC</color>
+    <color name="key_accent">#39AFC7</color>
+    <color name="key_fn">#B48EAD</color>
+    <color name="key_border">#434C5E</color>
+    <color name="key_text">#ECEFF4</color>
+    <color name="key_text_muted">#8896A4</color>
+    <color name="touch_bg">#1B1F26</color>
+    <color name="touch_lane">#313844</color>
+    <color name="touch_scroll">#20252D</color>
+    <color name="touch_lane_alt">#3B4553</color>
+    <color name="touch_handle">#68778A</color>
+    <color name="touch_click_zone">#34475A</color>
+    <color name="toggle_on">#5E81AC</color>
 
-    <!-- VN button accents -->
-    <color name="accent_auto">#4A90BE</color>
-    <color name="accent_backlog">#8170B0</color>
-    <color name="accent_forward">#3A9C74</color>
-
-    <!-- Touchpad colors -->
-    <color name="touch_bg">#0B0B12</color>
-    <color name="touch_lane">#22222E</color>
-    <color name="touch_lane_alt">#3A3A4A</color>
-    <color name="touch_scroll">#2C4A63</color>
-    <color name="touch_handle">#6FA8C7</color>
-
-    <!-- Key mapping colors -->
-    <color name="key_bg">#1C1C28</color>
-    <color name="key_pressed">#2A2A3A</color>
-    <color name="slot_empty">#1C1C28</color>
-    <color name="slot_filled">#2F4A5E</color>
-
-    <!-- Settings overlay -->
-    <color name="settings_bg">#101018</color>
-    <color name="settings_card">#1C1C28</color>
-    <color name="settings_input">#2A2A38</color>
+    <!-- Legacy aliases kept for existing UI code -->
+    <color name="status_bar_bg">#20242B</color>
+    <color name="content_bg">#101418</color>
+    <color name="btn_primary">#39AFC7</color>
+    <color name="btn_secondary">#3A4553</color>
+    <color name="btn_toggle_on">#5E81AC</color>
+    <color name="btn_save_progress">#2E7D5B</color>
+    <color name="btn_save_progress_end">#45B37F</color>
+    <color name="btn_load_progress">#C77C2E</color>
+    <color name="btn_load_progress_end">#D96B6B</color>
+    <color name="accent_auto">#4A90C4</color>
+    <color name="accent_backlog">#B48EAD</color>
+    <color name="accent_forward">#4A90C4</color>
+    <color name="key_bg">#2E3440</color>
+    <color name="divider">#3B4553</color>
+    <color name="slot_empty">#18212A</color>
+    <color name="slot_filled">#3B4252</color>
+    <color name="settings_bg">#20242B</color>
+    <color name="settings_card">#2E3440</color>
+    <color name="settings_input">#20242B</color>
 </resources>

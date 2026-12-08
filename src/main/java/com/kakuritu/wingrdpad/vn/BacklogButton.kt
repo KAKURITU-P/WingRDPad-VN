@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.content.ContextCompat
 import kotlin.math.abs
 
 /**
@@ -52,30 +53,43 @@ class BacklogButton @JvmOverloads constructor(
     var onScroll: ((Int) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
-    private val cornerRadius = 14f * density
-    private val strokeWidth = 2f * density
+    private val cornerRadius = 4f * density
+    private val strokeWidth = 1.5f * density
+    private val accentBarWidth = 5f * density
     private val wheelStepPx = 34f * density
     private val tapSlop = 18f * density
     private val tapMaxTimeMs = 500L
 
     private val rect = RectF()
+    private val accentBarRect = RectF()
+    private val surfaceColor = ContextCompat.getColor(context, R.color.key)
+    private val pressedColor = ContextCompat.getColor(context, R.color.key_pressed)
+    private val borderColor = ContextCompat.getColor(context, R.color.key_border)
+    private val labelColor = ContextCompat.getColor(context, R.color.key_text)
+    private val mappingColor = ContextCompat.getColor(context, R.color.key_text_muted)
+    private val hintColor = ContextCompat.getColor(context, R.color.text_hint)
+
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = this@BacklogButton.strokeWidth
+        color = borderColor
     }
+    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = labelColor
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.DEFAULT
     }
     private val mappingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xCCFFFFFF.toInt()
+        color = mappingColor
         textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT
     }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99FFFFFF.toInt()
+        color = hintColor
         textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT
     }
 
     private var pressed = false
@@ -96,10 +110,24 @@ class BacklogButton @JvmOverloads constructor(
         if (width <= 0 || height <= 0) return
 
         rect.set(strokeWidth, strokeWidth, width - strokeWidth, height - strokeWidth)
-        backgroundPaint.color = if (pressed) darken(accentColor, 0.16f) else accentColor
-        borderPaint.color = lighten(accentColor, 0.25f)
+        backgroundPaint.color = if (pressed) pressedColor else surfaceColor
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, backgroundPaint)
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, borderPaint)
+
+        val barInset = 6f * density
+        accentBarRect.set(
+            strokeWidth + 1.5f * density,
+            strokeWidth + barInset,
+            strokeWidth + 1.5f * density + accentBarWidth,
+            height - strokeWidth - barInset,
+        )
+        accentPaint.color = accentColor
+        canvas.drawRoundRect(
+            accentBarRect,
+            accentBarWidth / 2f,
+            accentBarWidth / 2f,
+            accentPaint,
+        )
 
         labelPaint.textSize = labelTextSizeSp * density
         mappingPaint.textSize = 11f * density
@@ -177,19 +205,5 @@ class BacklogButton @JvmOverloads constructor(
             }
         }
         return super.onTouchEvent(event)
-    }
-
-    private fun darken(color: Int, amount: Float): Int = blend(color, Color.BLACK, amount)
-
-    private fun lighten(color: Int, amount: Float): Int = blend(color, Color.WHITE, amount)
-
-    private fun blend(a: Int, b: Int, t: Float): Int {
-        val f = t.coerceIn(0f, 1f)
-        return Color.argb(
-            (Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * f).toInt(),
-            (Color.red(a) + (Color.red(b) - Color.red(a)) * f).toInt(),
-            (Color.green(a) + (Color.green(b) - Color.green(a)) * f).toInt(),
-            (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f).toInt(),
-        )
     }
 }

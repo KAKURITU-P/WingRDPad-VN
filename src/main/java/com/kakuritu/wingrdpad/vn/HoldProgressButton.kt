@@ -60,15 +60,15 @@ class HoldProgressButton @JvmOverloads constructor(
     var onComplete: (() -> Unit)? = null
 
     private val density = resources.displayMetrics.density
-    private val cornerRadius = 10f * density
+    private val cornerRadius = 4f * density
     private val strokeWidth = 1.5f * density
     private val outerRect = RectF()
     private val fillRect = RectF()
 
-    private val backgroundColor = ContextCompat.getColor(context, R.color.key_bg)
-    private val borderColor = ContextCompat.getColor(context, R.color.touch_lane_alt)
-    private val normalTextColor = ContextCompat.getColor(context, R.color.text_primary)
-    private val normalHintColor = ContextCompat.getColor(context, R.color.text_secondary)
+    private val backgroundColor = ContextCompat.getColor(context, R.color.key)
+    private val borderColor = ContextCompat.getColor(context, R.color.key_border)
+    private val normalTextColor = ContextCompat.getColor(context, R.color.key_text)
+    private val normalHintColor = ContextCompat.getColor(context, R.color.key_text_muted)
 
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = backgroundColor
@@ -81,10 +81,11 @@ class HoldProgressButton @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.DEFAULT
     }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT
     }
 
     private var pressed = false

@@ -2,7 +2,6 @@ package com.kakuritu.wingrdpad.vn
 
 import android.app.AlertDialog
 import android.content.Context
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputFilter
@@ -12,6 +11,7 @@ import android.text.TextWatcher
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
@@ -65,8 +65,8 @@ class SettingsScreen @JvmOverloads constructor(
     ) + systemOptions.drop(1).map { it.label }
     private val density = resources.displayMetrics.density
 
-    private val cardColor = ContextCompat.getColor(context, R.color.settings_card)
-    private val inputColor = ContextCompat.getColor(context, R.color.settings_input)
+    private val cardColor = ContextCompat.getColor(context, R.color.surface)
+    private val borderColor = ContextCompat.getColor(context, R.color.border)
 
     init {
         isClickable = true
@@ -148,25 +148,19 @@ class SettingsScreen @JvmOverloads constructor(
 
         header.addView(TextView(context).apply {
             text = context.getString(R.string.settings_title)
-            textSize = 19f
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            textSize = 20f
+            setTextColor(ContextCompat.getColor(context, R.color.text_strong))
         }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
-        header.addView(Button(context).apply {
-            text = context.getString(R.string.settings_close)
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            setBackgroundColor(ContextCompat.getColor(context, R.color.btn_primary))
-            setPadding(dp(20), dp(6), dp(20), dp(6))
-            setOnClickListener { listener?.onDismiss() }
+        header.addView(primaryButton(context.getString(R.string.settings_close)) {
+            listener?.onDismiss()
         })
         root.addView(header)
 
         root.addView(TextView(context).apply {
             text = context.getString(R.string.settings_hint)
-            textSize = 11f
-            setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(context, R.color.text_hint))
             setPadding(0, dp(6), 0, dp(8))
         })
 
@@ -211,28 +205,49 @@ class SettingsScreen @JvmOverloads constructor(
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
+    /** WingRDP 標準のセカンダリボタン。 */
     private fun makeSmallButton(label: String, action: () -> Unit): Button =
         Button(context).apply {
             text = label
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            setBackgroundColor(ContextCompat.getColor(context, R.color.btn_secondary))
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(ContextCompat.getColor(context, R.color.text_strong))
+            setBackgroundColor(ContextCompat.getColor(context, R.color.button))
+            minWidth = 0
+            minHeight = 0
+            stateListAnimator = null
+            backgroundTintList = null
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setOnClickListener { action() }
+        }
+
+    /** WingRDP 標準のプライマリボタン（アクセント塗り）。 */
+    private fun primaryButton(label: String, action: () -> Unit): Button =
+        Button(context).apply {
+            text = label
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(ContextCompat.getColor(context, R.color.key_text))
+            setBackgroundColor(ContextCompat.getColor(context, R.color.key_modifier_on))
+            minWidth = 0
+            minHeight = 0
+            stateListAnimator = null
+            backgroundTintList = null
+            setPadding(dp(16), dp(10), dp(16), dp(10))
             setOnClickListener { action() }
         }
 
     private fun buildActionCard(action: KeyEntry.Action): LinearLayout {
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = roundedDrawable(cardColor, dpF(10))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = boxBackground(cardColor)
         }
 
         card.addView(TextView(context).apply {
             text = actionLabel(action)
-            textSize = 16f
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(context, R.color.label))
             setPadding(0, 0, 0, dp(4))
         })
 
@@ -262,18 +277,15 @@ class SettingsScreen @JvmOverloads constructor(
         row.addView(TextView(context).apply {
             text = "S${slotIndex + 1}"
             textSize = 12f
-            setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            setTextColor(ContextCompat.getColor(context, R.color.text_hint))
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(dp(34), LayoutParams.WRAP_CONTENT))
 
         val spinner = Spinner(context, Spinner.MODE_DROPDOWN).apply {
-            adapter = ArrayAdapter(
-                context,
-                android.R.layout.simple_spinner_item,
-                spinnerLabels,
-            ).apply {
-                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            }
+            adapter = stringAdapter(spinnerLabels)
+            background = boxBackground()
+            setPadding(dp(10), dp(8), dp(24), dp(8))
+            minimumHeight = dp(44)
             setSelection(0, false)
         }
         row.addView(spinner, LinearLayout.LayoutParams(
@@ -288,13 +300,13 @@ class SettingsScreen @JvmOverloads constructor(
                 InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             filters = arrayOf(InputFilter.LengthFilter(1), AlphaNumericFilter())
-            textSize = 16f
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-            setHintTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            textSize = 15f
+            setTextColor(ContextCompat.getColor(context, R.color.text_strong))
+            setHintTextColor(ContextCompat.getColor(context, R.color.text_hint))
             hint = context.getString(R.string.settings_text_hint)
             gravity = Gravity.CENTER
-            background = roundedDrawable(inputColor, dpF(6))
-            setPadding(dp(6), dp(5), dp(6), dp(5))
+            background = boxBackground()
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             imeOptions = EditorInfo.IME_ACTION_DONE
             visibility = View.GONE
         }
@@ -501,15 +513,49 @@ class SettingsScreen @JvmOverloads constructor(
         }
     )
 
-    private fun roundedDrawable(color: Int, radiusPx: Float): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = radiusPx
+    /** WingRDP 標準の角ばった入力 BOX。 */
+    private fun boxBackground(
+        fillColor: Int = cardColor,
+        strokeColor: Int = borderColor,
+    ): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(fillColor)
+        setStroke(dp(1), strokeColor)
+        cornerRadius = 0f
+    }
+
+    private fun stringAdapter(entries: List<String>) = object : ArrayAdapter<String>(
+        context,
+        android.R.layout.simple_spinner_item,
+        entries,
+    ) {
+        init {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
 
-    private fun dp(value: Int): Int = (value * density).toInt()
+        override fun getView(
+            position: Int,
+            convertView: View?,
+            parent: ViewGroup,
+        ): View = (super.getView(position, convertView, parent) as TextView).apply {
+            text = "${text}  ▾"
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(context, R.color.text_strong))
+            setPadding(dp(4), dp(8), dp(24), dp(8))
+        }
 
-    private fun dpF(value: Int): Float = value * density
+        override fun getDropDownView(
+            position: Int,
+            convertView: View?,
+            parent: ViewGroup,
+        ): View = (super.getDropDownView(position, convertView, parent) as TextView).apply {
+            setBackgroundColor(ContextCompat.getColor(context, R.color.surface))
+            setTextColor(ContextCompat.getColor(context, R.color.text_strong))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * density).toInt()
 
     private class AlphaNumericFilter : InputFilter {
         override fun filter(

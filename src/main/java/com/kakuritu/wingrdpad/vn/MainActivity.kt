@@ -4,6 +4,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -114,6 +117,13 @@ class MainActivity : Activity() {
                     PadClient.ConnectionState.RETRYING -> getString(R.string.status_disconnected)
                     else -> getString(R.string.status_connecting)
                 }
+                statusText.setTextColor(color(
+                    when (state) {
+                        PadClient.ConnectionState.CONNECTED -> R.color.success
+                        PadClient.ConnectionState.RETRYING -> R.color.error
+                        else -> R.color.text_muted
+                    }
+                ))
             }
         })
         padClient.start()
@@ -151,23 +161,21 @@ class MainActivity : Activity() {
 
         statusText = TextView(this).apply {
             text = getString(R.string.status_connecting)
-            textSize = 12f
-            setTextColor(color(R.color.text_secondary))
+            textSize = 11f
+            setTextColor(color(R.color.text_muted))
             maxLines = 1
             setPadding(dp(10), 0, dp(4), 0)
         }
 
         btnSettings = Button(this).apply {
             text = getString(R.string.btn_settings)
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(color(R.color.text_primary))
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            styleKeyButton(this)
             setOnClickListener { setSettingsVisible(!settingsVisible) }
         }
 
         btnSave = HoldProgressButton(this).apply {
             label = getString(R.string.btn_save)
+            labelTextSizeSp = 15f
             hint = getString(R.string.hold_hint)
             fillStartColor = color(R.color.btn_save_progress)
             fillEndColor = color(R.color.btn_save_progress_end)
@@ -176,6 +184,7 @@ class MainActivity : Activity() {
 
         btnLoad = HoldProgressButton(this).apply {
             label = getString(R.string.btn_load)
+            labelTextSizeSp = 15f
             hint = getString(R.string.hold_hint)
             fillStartColor = color(R.color.btn_load_progress)
             fillEndColor = color(R.color.btn_load_progress_end)
@@ -184,10 +193,7 @@ class MainActivity : Activity() {
 
         btnMouse = Button(this).apply {
             text = getString(R.string.btn_mouse)
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(color(R.color.text_primary))
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            styleKeyButton(this)
             setOnClickListener { setMouseMode(!mouseMode) }
         }
 
@@ -317,18 +323,14 @@ class MainActivity : Activity() {
     private fun setSettingsVisible(visible: Boolean) {
         settingsVisible = visible
         settingsScreen.visibility = if (visible) View.VISIBLE else View.GONE
-        btnSettings.setBackgroundColor(
-            if (visible) color(R.color.btn_toggle_on) else android.graphics.Color.TRANSPARENT
-        )
+        setToggleButtonActive(btnSettings, visible)
     }
 
     private fun setMouseMode(enabled: Boolean) {
         mouseMode = enabled
         vnModeLayout.visibility = if (enabled) View.GONE else View.VISIBLE
         mousePadView.visibility = if (enabled) View.VISIBLE else View.GONE
-        btnMouse.setBackgroundColor(
-            if (enabled) color(R.color.btn_toggle_on) else android.graphics.Color.TRANSPARENT
-        )
+        setToggleButtonActive(btnMouse, enabled)
     }
 
     // ==================== Key sending ====================
@@ -528,4 +530,40 @@ class MainActivity : Activity() {
     private fun color(resId: Int): Int = ContextCompat.getColor(this, resId)
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun dpF(value: Int): Float = value * resources.displayMetrics.density
+
+    /** WingRDP Input 風のフラットなキー外観を適用する。 */
+    private fun styleKeyButton(button: Button, textSizeSp: Float = 13f) {
+        button.isAllCaps = false
+        button.textSize = textSizeSp
+        button.setTextColor(color(R.color.key_text))
+        button.minWidth = 0
+        button.minHeight = 0
+        button.stateListAnimator = null
+        button.backgroundTintList = null
+        button.setPadding(dp(6), dp(4), dp(6), dp(4))
+        button.background = keyBackground(active = false)
+    }
+
+    private fun setToggleButtonActive(button: Button, active: Boolean) {
+        button.background = keyBackground(active)
+        button.setTextColor(color(R.color.key_text))
+    }
+
+    private fun keyBackground(active: Boolean): Drawable {
+        val normalFill = color(if (active) R.color.toggle_on else R.color.key)
+        val pressedFill = color(if (active) R.color.accent else R.color.key_pressed)
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), keySurface(pressedFill))
+            addState(intArrayOf(), keySurface(normalFill))
+        }
+    }
+
+    private fun keySurface(fillColor: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(fillColor)
+            cornerRadius = dpF(4)
+            setStroke(dp(1), color(R.color.key_border))
+        }
 }

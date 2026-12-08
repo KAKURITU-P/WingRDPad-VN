@@ -2,16 +2,22 @@
 <resources>
     <!-- Device dark mode: keep the same style name so the manifest needs no change. -->
     <style name="Theme.WingRDPadVN" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">@color/status_bar_bg</item>
-        <item name="android:navigationBarColor">@color/status_bar_bg</item>
-        <item name="android:windowBackground">@color/content_bg</item>
-        <item name="android:colorAccent">@color/btn_primary</item>
+        <item name="android:statusBarColor">@color/input_bg</item>
+        <item name="android:navigationBarColor">@color/input_bg</item>
+        <item name="android:windowBackground">@color/input_bg</item>
+        <item name="android:colorAccent">@color/key_accent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
     <style name="Theme.WingRDPadVN.Dark" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">@color/status_bar_bg</item>
-        <item name="android:navigationBarColor">@color/status_bar_bg</item>
-        <item name="android:windowBackground">@color/content_bg</item>
-        <item name="android:colorAccent">@color/btn_primary</item>
+        <item name="android:statusBarColor">@color/input_bg</item>
+        <item name="android:navigationBarColor">@color/input_bg</item>
+        <item name="android:windowBackground">@color/input_bg</item>
+        <item name="android:colorAccent">@color/key_accent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

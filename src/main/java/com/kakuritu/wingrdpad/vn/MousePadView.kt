@@ -89,19 +89,24 @@ class MousePadView @JvmOverloads constructor(
         typeface = Typeface.DEFAULT_BOLD
     }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.text_secondary)
+        color = ContextCompat.getColor(context, R.color.key_text_muted)
         textAlign = Paint.Align.CENTER
     }
+    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f * density
+        color = ContextCompat.getColor(context, R.color.touch_lane_alt)
+    }
     private val buttonPaint = Paint().apply {
-        color = ContextCompat.getColor(context, R.color.key_bg)
+        color = ContextCompat.getColor(context, R.color.key)
     }
     private val buttonPressedPaint = Paint().apply {
         color = ContextCompat.getColor(context, R.color.key_pressed)
     }
     private val buttonTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.text_primary)
+        color = ContextCompat.getColor(context, R.color.key_text)
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.DEFAULT
     }
     private val laneRect = RectF()
 
@@ -164,8 +169,8 @@ class MousePadView @JvmOverloads constructor(
         val midX = width / 2f
 
         canvas.drawRect(0f, top, width.toFloat(), bottom, buttonPaint)
-        canvas.drawLine(0f, top, width.toFloat(), top, lanePaint)
-        canvas.drawLine(midX, top, midX, bottom, lanePaint)
+        canvas.drawLine(0f, top, width.toFloat(), top, dividerPaint)
+        canvas.drawLine(midX, top, midX, bottom, dividerPaint)
 
         if (gesture == Gesture.BUTTON_LEFT) {
             canvas.drawRect(0f, top, midX, bottom, buttonPressedPaint)
