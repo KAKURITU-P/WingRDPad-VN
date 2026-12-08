@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light theme colors -->
+    <color name="status_bar_bg">#E3F2FD</color>
+    <color name="content_bg">#FFFFFF</color>
+    <color name="btn_primary">#1976D2</color>
+    <color name="btn_primary_pressed">#1565C0</color>
+    <color name="btn_secondary">#F57C00</color>
+    <color name="btn_secondary_pressed">#EF6C00</color>
+    <color name="btn_toggle_on">#2E7D32</color>
+    <color name="btn_toggle_off">#BDBDBD</color>
+    <color name="btn_save_progress">#2E7D32</color>
+    <color name="btn_save_progress_end">#66BB6A</color>
+    <color name="btn_load_progress">#EF6C00</color>
+    <color name="btn_load_progress_end">#C62828</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#5F6368</color>
+    <color name="divider">#E0E0E0</color>
+
+    <!-- VN button accents -->
+    <color name="accent_auto">#3D7EA6</color>
+    <color name="accent_backlog">#6B5B95</color>
+    <color name="accent_forward">#2E7D5B</color>
+
+    <!-- Touchpad colors -->
+    <color name="touch_bg">#F5F7FA</color>
+    <color name="touch_lane">#DDE3EA</color>
+    <color name="touch_lane_alt">#BFC8D2</color>
+    <color name="touch_scroll">#BBDEFB</color>
+    <color name="touch_handle">#1976D2</color>
+
+    <!-- Key mapping colors -->
+    <color name="key_bg">#EEF1F6</color>
+    <color name="key_pressed">#D7DEE8</color>
+    <color name="slot_empty">#EEEEEE</color>
+    <color name="slot_filled">#BBDEFB</color>
+
+    <!-- Settings overlay -->
+    <color name="settings_bg">#FAFBFF</color>
+    <color name="settings_card">#FFFFFF</color>
+    <color name="settings_input">#ECEFF1</color>
+</resources>

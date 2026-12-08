@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WingRDPad VN</string>
+
+    <!-- Button labels -->
+    <string name="btn_save">セーブ</string>
+    <string name="btn_load">ロード</string>
+    <string name="btn_settings">設定</string>
+    <string name="btn_mouse">マウス</string>
+    <string name="btn_auto">オート</string>
+    <string name="btn_backlog">バックログ</string>
+    <string name="btn_forward">送り</string>
+    <string name="hold_hint">550ms 長押し</string>
+
+    <!-- Status -->
+    <string name="status_connecting">接続中…</string>
+    <string name="status_connected">接続完了</string>
+    <string name="status_disconnected">再接続中…</string>
+
+    <!-- Settings -->
+    <string name="settings_title">キー割り当て設定</string>
+    <string name="settings_close">閉じる</string>
+    <string name="settings_hint">各スロットは「A-Z / 0-9 の1文字」または「システムキー」のどちらか一方です。空欄にすると「なし」になります。</string>
+    <string name="settings_export">エクスポート</string>
+    <string name="settings_import">インポート</string>
+    <string name="settings_reset">初期化</string>
+    <string name="settings_reset_confirm">すべての割り当てを既定値に戻しますか？</string>
+    <string name="settings_text_hint">A-Z / 0-9</string>
+    <string name="action_save">セーブ</string>
+    <string name="action_load">ロード</string>
+    <string name="action_auto">オート</string>
+    <string name="action_backlog">バックログ</string>
+    <string name="action_forward">送り</string>
+
+    <!-- Key mapping -->
+    <string name="slot_none">なし</string>
+    <string name="slot_label">スロット%d</string>
+    <string name="key_type_text">文字入力</string>
+    <string name="key_type_system">システムキー</string>
+    <string name="hint_enter_key">A-Z, 0-9</string>
+
+    <!-- System key options -->
+    <string-array name="system_key_options">
+        <item>なし（未設定）</item>
+        <item>Enter</item>
+        <item>Space</item>
+        <item>Ctrl</item>
+        <item>Shift</item>
+        <item>Alt</item>
+        <item>Esc</item>
+        <item>Tab</item>
+        <item>Backspace</item>
+        <item>Delete</item>
+        <item>F1</item>
+        <item>F2</item>
+        <item>F3</item>
+        <item>F4</item>
+        <item>F5</item>
+        <item>F6</item>
+        <item>F7</item>
+        <item>F8</item>
+        <item>F9</item>
+        <item>F10</item>
+        <item>F11</item>
+        <item>F12</item>
+        <item>上矢印</item>
+        <item>下矢印</item>
+        <item>左矢印</item>
+        <item>右矢印</item>
+        <item>左クリック</item>
+        <item>右クリック</item>
+        <item>ホイール上</item>
+        <item>ホイール下</item>
+    </string-array>
+
+    <!-- Modes -->
+    <string name="mode_vn">VN操作</string>
+    <string name="mode_mouse">マウス</string>
+</resources>

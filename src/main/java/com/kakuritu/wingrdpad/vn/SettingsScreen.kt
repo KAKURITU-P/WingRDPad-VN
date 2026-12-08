@@ -1,0 +1,477 @@
+package com.kakuritu.wingrdpad.vn
+
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
+import android.text.Spanned
+import android.text.TextWatcher
+import android.util.AttributeSet
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+
+/**
+ * キー割り当て設定画面（フルスクリーンオーバーレイ）。
+ *
+ * 各アクションに最大 3 スロット。各スロットは
+ * 「A-Z / 0-9 の 1 文字」または「システムキー」のどちらか一方。
+ */
+class SettingsScreen @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : FrameLayout(context, attrs) {
+
+    interface Listener {
+        fun onDismiss()
+        fun onMappingChanged(action: KeyEntry.Action, mapping: ActionMapping)
+        fun onAllMappingsUpdated()
+        fun onExportJson(json: String)
+        fun onImportJsonRequested()
+    }
+
+    private class SlotViews(
+        val editText: EditText,
+        val spinner: Spinner,
+    ) {
+        var updating = false
+    }
+
+    var listener: Listener? = null
+
+    private val actionMappings = mutableMapOf<KeyEntry.Action, ActionMapping>()
+    private val slotViews = mutableMapOf<KeyEntry.Action, MutableList<SlotViews>>()
+    private val systemOptions = KeyCatalog.systemOptions(context)
+    private val density = resources.displayMetrics.density
+
+    private val cardColor = ContextCompat.getColor(context, R.color.settings_card)
+    private val inputColor = ContextCompat.getColor(context, R.color.settings_input)
+
+    init {
+        isClickable = true
+        setBackgroundColor(ContextCompat.getColor(context, R.color.settings_bg))
+        setOnClickListener { /* consume touches so they never reach the VN controls */ }
+        buildUi()
+    }
+
+    // ===== 公開 API =====
+
+    /** 初期マッピングを設定（初回表示用）。 */
+    fun setActionMapping(action: KeyEntry.Action, mapping: ActionMapping) {
+        actionMappings[action] = mapping
+        populateAction(action, mapping)
+    }
+
+    /** 全マッピングを一括設定（インポート/リセット後）。 */
+    fun setAllMappings(mappings: Map<KeyEntry.Action, ActionMapping>) {
+        actionMappings.clear()
+        actionMappings.putAll(mappings)
+        refreshUI()
+    }
+
+    /** 現在の全マッピングを取得。 */
+    fun getAllMappings(): Map<KeyEntry.Action, ActionMapping> = actionMappings.toMap()
+
+    /** 現在のマッピングで UI を再描画。 */
+    fun refreshUI() {
+        for (action in KeyEntry.Action.values()) {
+            populateAction(action, actionMappings[action] ?: ActionMapping.defaultFor(action))
+        }
+    }
+
+    /** 全マッピングを JSON 文字列にエクスポート。 */
+    fun exportToJsonString(): String {
+        val obj = JSONObject()
+        for (action in KeyEntry.Action.values()) {
+            val mapping = actionMappings[action] ?: ActionMapping.defaultFor(action)
+            obj.put(action.key(), ActionMapping.toJson(mapping))
+        }
+        return obj.toString(2)
+    }
+
+    /** JSON 文字列からインポート。成功時は UI と MainActivity を更新する。 */
+    fun importFromJsonString(json: String): Boolean {
+        return try {
+            val root = JSONObject(json)
+            val imported = mutableMapOf<KeyEntry.Action, ActionMapping>()
+            for (action in KeyEntry.Action.values()) {
+                val actionObj = root.optJSONObject(action.key())
+                imported[action] = if (actionObj != null) {
+                    ActionMapping.fromJson(actionObj)
+                } else {
+                    ActionMapping.defaultFor(action)
+                }
+            }
+            actionMappings.clear()
+            actionMappings.putAll(imported)
+            refreshUI()
+            listener?.onAllMappingsUpdated()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    // ===== UI 構築 =====
+
+    private fun buildUi() {
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        header.addView(TextView(context).apply {
+            text = context.getString(R.string.settings_title)
+            textSize = 19f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+
+        header.addView(Button(context).apply {
+            text = context.getString(R.string.settings_close)
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(ContextCompat.getColor(context, R.color.btn_primary))
+            setPadding(dp(20), dp(6), dp(20), dp(6))
+            setOnClickListener { listener?.onDismiss() }
+        })
+        root.addView(header)
+
+        root.addView(TextView(context).apply {
+            text = context.getString(R.string.settings_hint)
+            textSize = 11f
+            setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            setPadding(0, dp(6), 0, dp(8))
+        })
+
+        val scroll = ScrollView(context)
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val buttonRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        buttonRow.addView(makeSmallButton(context.getString(R.string.settings_export)) {
+            listener?.onExportJson(exportToJsonString())
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginEnd = dp(4)
+        })
+        buttonRow.addView(makeSmallButton(context.getString(R.string.settings_import)) {
+            listener?.onImportJsonRequested()
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(4)
+            marginEnd = dp(4)
+        })
+        buttonRow.addView(makeSmallButton(context.getString(R.string.settings_reset)) {
+            confirmReset()
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(4)
+        })
+        content.addView(buttonRow, LinearLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
+
+        for (action in KeyEntry.Action.values()) {
+            content.addView(buildActionCard(action), LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
+        }
+
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private fun makeSmallButton(label: String, action: () -> Unit): Button =
+        Button(context).apply {
+            text = label
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(ContextCompat.getColor(context, R.color.btn_secondary))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setOnClickListener { action() }
+        }
+
+    private fun buildActionCard(action: KeyEntry.Action): LinearLayout {
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = roundedDrawable(cardColor, dpF(10))
+        }
+
+        card.addView(TextView(context).apply {
+            text = actionLabel(action)
+            textSize = 16f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, dp(4))
+        })
+
+        val slots = mutableListOf<SlotViews>()
+        for (index in 0 until ActionMapping.MAX_SLOTS) {
+            slots.add(buildSlotRow(card, action, index))
+        }
+        slotViews[action] = slots
+        return card
+    }
+
+    private fun buildSlotRow(
+        parent: LinearLayout,
+        action: KeyEntry.Action,
+        slotIndex: Int,
+    ): SlotViews {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, dp(3))
+        }
+
+        row.addView(TextView(context).apply {
+            text = "S${slotIndex + 1}"
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(34), LayoutParams.WRAP_CONTENT))
+
+        val editText = EditText(context).apply {
+            isSingleLine = true
+            maxLines = 1
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            filters = arrayOf(InputFilter.LengthFilter(1), AlphaNumericFilter())
+            textSize = 16f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            setHintTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            hint = context.getString(R.string.settings_text_hint)
+            gravity = Gravity.CENTER
+            background = roundedDrawable(inputColor, dpF(6))
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            imeOptions = EditorInfo.IME_ACTION_DONE
+        }
+        row.addView(editText, LinearLayout.LayoutParams(
+            0, LayoutParams.WRAP_CONTENT, 0.8f
+        ).apply { marginEnd = dp(6) })
+
+        val spinner = Spinner(context, Spinner.MODE_DROPDOWN).apply {
+            adapter = ArrayAdapter(
+                context,
+                android.R.layout.simple_spinner_item,
+                systemOptions.map { it.label },
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            setSelection(0, false)
+        }
+        row.addView(spinner, LinearLayout.LayoutParams(
+            0, LayoutParams.WRAP_CONTENT, 1.4f
+        ))
+
+        parent.addView(row)
+
+        val slot = SlotViews(editText, spinner)
+        editText.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (slot.updating) return
+                val raw = s?.toString().orEmpty()
+                if (raw.isEmpty()) {
+                    applyEntryFromSpinner(action, slotIndex, slot)
+                    return
+                }
+                val c = raw.first()
+                if (!c.isLetterOrDigit() || c.code >= 128) {
+                    slot.updating = true
+                    editText.setText("")
+                    slot.updating = false
+                    return
+                }
+                val upper = c.uppercaseChar()
+                if (raw != upper.toString()) {
+                    slot.updating = true
+                    editText.setText(upper.toString())
+                    editText.setSelection(editText.text.length)
+                    slot.updating = false
+                }
+                slot.updating = true
+                spinner.setSelection(0, false)
+                slot.updating = false
+                applyEntry(action, slotIndex, KeyEntry(textKey = upper.toString()))
+            }
+        })
+
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parentView: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long,
+            ) {
+                if (slot.updating) return
+                val current = actionMappings[action]?.entries?.getOrNull(slotIndex) ?: KeyEntry()
+                if (position <= 0) {
+                    if (editText.text.isNullOrEmpty()) {
+                        applyEntry(action, slotIndex, KeyEntry())
+                    }
+                    return
+                }
+                val desired = entryFromOption(systemOptions[position])
+                if (current == desired) return
+
+                slot.updating = true
+                editText.setText("")
+                slot.updating = false
+                applyEntry(action, slotIndex, desired)
+            }
+
+            override fun onNothingSelected(parentView: AdapterView<*>?) {}
+        }
+
+        return slot
+    }
+
+    // ===== マッピング更新 =====
+
+    private fun applyEntryFromSpinner(
+        action: KeyEntry.Action,
+        slotIndex: Int,
+        slot: SlotViews,
+    ) {
+        val position = slot.spinner.selectedItemPosition
+        if (position > 0) {
+            applyEntry(action, slotIndex, entryFromOption(systemOptions[position]))
+        } else {
+            applyEntry(action, slotIndex, KeyEntry())
+        }
+    }
+
+    private fun applyEntry(action: KeyEntry.Action, slotIndex: Int, entry: KeyEntry) {
+        val current = actionMappings[action] ?: ActionMapping()
+        val entries = current.entries.toMutableList()
+        while (entries.size <= slotIndex) entries.add(KeyEntry())
+        if (entries[slotIndex] == entry) return
+        entries[slotIndex] = entry
+        val mapping = ActionMapping(entries.take(ActionMapping.MAX_SLOTS))
+        actionMappings[action] = mapping
+        listener?.onMappingChanged(action, mapping)
+    }
+
+    private fun populateAction(action: KeyEntry.Action, mapping: ActionMapping) {
+        for (index in 0 until ActionMapping.MAX_SLOTS) {
+            val entry = mapping.entries.getOrNull(index) ?: KeyEntry()
+            populateSlot(action, index, entry)
+        }
+    }
+
+    private fun populateSlot(action: KeyEntry.Action, slotIndex: Int, entry: KeyEntry) {
+        val slot = slotViews[action]?.getOrNull(slotIndex) ?: return
+        slot.updating = true
+        try {
+            if (entry.textKey != null) {
+                slot.editText.setText(entry.textKey)
+                slot.editText.setSelection(slot.editText.text.length)
+                slot.spinner.setSelection(0, false)
+            } else {
+                slot.editText.setText("")
+                val index = systemOptions.indexOfFirst {
+                    it.scanCode == entry.systemKeyCode &&
+                        it.isExtended == entry.isExtended &&
+                        it.mouseAction == entry.mouseAction
+                }
+                slot.spinner.setSelection(if (index >= 0) index else 0, false)
+            }
+        } finally {
+            slot.updating = false
+        }
+    }
+
+    private fun entryFromOption(option: KeyCatalog.SystemOption): KeyEntry =
+        KeyEntry(
+            systemKeyCode = option.scanCode,
+            isExtended = option.isExtended,
+            mouseAction = option.mouseAction,
+        )
+
+    private fun confirmReset() {
+        AlertDialog.Builder(context)
+            .setTitle(context.getString(R.string.settings_reset))
+            .setMessage(context.getString(R.string.settings_reset_confirm))
+            .setPositiveButton(context.getString(R.string.settings_reset)) { _, _ ->
+                resetToDefaults()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun resetToDefaults() {
+        actionMappings.clear()
+        for (action in KeyEntry.Action.values()) {
+            actionMappings[action] = ActionMapping.defaultFor(action)
+        }
+        refreshUI()
+        listener?.onAllMappingsUpdated()
+    }
+
+    private fun actionLabel(action: KeyEntry.Action): String = context.getString(
+        when (action) {
+            KeyEntry.Action.SAVE -> R.string.action_save
+            KeyEntry.Action.LOAD -> R.string.action_load
+            KeyEntry.Action.AUTO -> R.string.action_auto
+            KeyEntry.Action.BACKLOG -> R.string.action_backlog
+            KeyEntry.Action.FORWARD -> R.string.action_forward
+        }
+    )
+
+    private fun roundedDrawable(color: Int, radiusPx: Float): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radiusPx
+        }
+
+    private fun dp(value: Int): Int = (value * density).toInt()
+
+    private fun dpF(value: Int): Float = value * density
+
+    private class AlphaNumericFilter : InputFilter {
+        override fun filter(
+            source: CharSequence,
+            start: Int,
+            end: Int,
+            dest: Spanned,
+            dstart: Int,
+            dend: Int,
+        ): CharSequence? {
+            if (source.isEmpty()) return null
+            for (i in start until end) {
+                val c = source[i]
+                if (c.isLetterOrDigit() && c.code < 128) {
+                    return c.uppercaseChar().toString()
+                }
+            }
+            return ""
+        }
+    }
+}

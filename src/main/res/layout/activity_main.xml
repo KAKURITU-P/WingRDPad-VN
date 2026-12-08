@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Status Bar (top ~15-20%) -->
+    <LinearLayout
+        android:id="@+id/status_bar"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:orientation="horizontal"
+        android:background="@color/status_bar_bg"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/content_area"
+        app:layout_constraintHeight_percent="0.18">
+
+        <!-- Settings Toggle -->
+        <Button
+            android:id="@+id/btn_settings"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/btn_settings"
+            android:textSize="14sp"
+            android:textColor="@color/text_primary" />
+
+        <!-- Save Button (long press) -->
+        <FrameLayout
+            android:id="@+id/fl_save"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+            <Button
+                android:id="@+id/btn_save"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="@string/btn_save"
+                android:textSize="14sp"
+                android:textColor="@color/text_primary" />
+            <ProgressBar
+                android:id="@+id/progress_save"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_gravity="bottom"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="@color/btn_save_progress"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Load Button (long press) -->
+        <FrameLayout
+            android:id="@+id/fl_load"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+            <Button
+                android:id="@+id/btn_load"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="@string/btn_load"
+                android:textSize="14sp"
+                android:textColor="@color/text_primary" />
+            <ProgressBar
+                android:id="@+id/progress_load"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_gravity="bottom"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="@color/btn_load_progress"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Mouse Toggle -->
+        <Button
+            android:id="@+id/btn_mouse"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/btn_mouse"
+            android:textSize="14sp"
+            android:textColor="@color/text_primary" />
+
+    </LinearLayout>
+
+    <!-- Content Area (bottom ~80-85%) -->
+    <FrameLayout
+        android:id="@+id/content_area"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        app:layout_constraintTop_toBottomOf="@id/status_bar"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <!-- VN Mode Layout -->
+        <LinearLayout
+            android:id="@+id/layout_vn_mode"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <!-- Left Column (35-40%) -->
+            <LinearLayout
+                android:id="@+id/layout_left_col"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.38"
+                android:orientation="vertical">
+
+                <!-- Auto Button (top half) -->
+                <Button
+                    android:id="@+id/btn_auto"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/btn_auto"
+                    android:textSize="24sp"
+                    android:textColor="@color/text_primary" />
+
+                <!-- Backlog Button (bottom half) -->
+                <Button
+                    android:id="@+id/btn_backlog"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/btn_backlog"
+                    android:textSize="24sp"
+                    android:textColor="@color/text_primary" />
+
+                </LinearLayout>
+
+                <!-- Right Column (60-65%) -->
+                <Button
+                    android:id="@+id/btn_forward"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="0.62"
+                    android:text="@string/btn_forward"
+                    android:textSize="36sp"
+                    android:textColor="@color/text_primary" />
+
+            </LinearLayout>
+
+        <!-- Mouse Mode Layout (TouchPad) -->
+        <com.kakuritu.wingrdpad.vn.TouchPadView
+            android:id="@+id/touchpad_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

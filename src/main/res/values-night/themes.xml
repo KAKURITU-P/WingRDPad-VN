@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device dark mode: keep the same style name so the manifest needs no change. -->
+    <style name="Theme.WingRDPadVN" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/status_bar_bg</item>
+        <item name="android:navigationBarColor">@color/status_bar_bg</item>
+        <item name="android:windowBackground">@color/content_bg</item>
+        <item name="android:colorAccent">@color/btn_primary</item>
+    </style>
+
+    <style name="Theme.WingRDPadVN.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/status_bar_bg</item>
+        <item name="android:navigationBarColor">@color/status_bar_bg</item>
+        <item name="android:windowBackground">@color/content_bg</item>
+        <item name="android:colorAccent">@color/btn_primary</item>
+    </style>
+</resources>
