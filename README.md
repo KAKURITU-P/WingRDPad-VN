@@ -1,95 +1,98 @@
 # WingRDPad VN
 
-LG Wing のセカンドスクリーンで使う、ビジュアルノベル（VN）操作に特化した Input アプリです。
+> 📖 日本語版はこちら / For the Japanese version, please see [README.ja.md](./README.ja.md).
 
-WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）へ接続し、改行区切り JSON でキーやマウス操作を送信します。
+An Input app specialized for visual novel (VN) controls on the LG Wing second screen.
 
-## 主な機能
+It connects to the WingRDP Display local input server (`127.0.0.1:3390`) and sends key and mouse events as newline-delimited JSON.
 
-- **VN操作画面**: 「送り」を大きく配置し、左側に「ESC」「オート」「バックログ」を配置
-- **マウス画面**: トラックパッドと下部の左右クリックボタン
-- **セーブ／ロード**: 550ms 長押しで確定するホールドボタン（プログレス表示、途中で離すとキャンセル）
-- **キー割り当て**: 5アクション × 最大3スロットを設定可能
-- **プリセット**: キー割り当てを名前付きプリセットとして保存・切替可能
-- **JSON入出力**: 設定とプリセットを JSON でエクスポート／インポート可能
+## Features
 
-## 画面と操作
+- **VN controls screen**: a large Forward button, with ESC, Auto, and Backlog on the left
+- **Mouse screen**: a trackpad with left/right click buttons at the bottom
+- **Save / Load**: hold buttons that confirm after a 550 ms press (with progress; releasing early cancels)
+- **Key assignments**: up to 3 slots for each of 5 actions
+- **Presets**: save and switch key assignments as named presets
+- **JSON export/import**: export and import settings and presets as JSON
+- **Language**: follows the WingRDP Display language setting sent via `config.uiLanguage` (Japanese on Japanese devices; English otherwise)
 
-### ステータスバー
+## Screens and controls
 
-| 表示 | 意味 |
+### Status bar
+
+| Indicator | Meaning |
 | --- | --- |
-| 緑ドット | WingRDP Display へ接続中 |
-| 赤ドット | 切断中、または再接続中 |
-| グレードット | 接続中（初期状態） |
+| Green dot | Connected to WingRDP Display |
+| Red dot | Disconnected or reconnecting |
+| Gray dot | Connecting (initial state) |
 
-ステータスバーには「設定」「セーブ」「ロード」「マウス」のボタンを配置しています。その下段から現在のプリセットを切り替えることができます。
+The status bar contains Settings, Save, Load, and Mouse buttons. The preset switcher is in the row directly below the status bar.
 
-### VN操作画面
+### VN controls screen
 
-| ボタン | 既定の割り当て | 備考 |
+| Button | Default assignment | Notes |
 | --- | --- | --- |
-| 送り | `E` | 右側の大きなボタン |
-| ESC | `Esc` 固定 | キー割り当て設定の対象外 |
-| オート | `A` |  |
-| バックログ | ホイール上 | タップで1回送信、上下スワイプで連続送信 |
-| セーブ | `F5` | ステータスバーのボタン。550ms長押しで送信 |
-| ロード | `F7` | ステータスバーのボタン。550ms長押しで送信 |
+| Forward | `E` | Large button on the right |
+| ESC | `Esc` (fixed) | Not configurable in key assignments |
+| Auto | `A` |  |
+| Backlog | Wheel up | Tap to send once; swipe up/down to send repeatedly |
+| Save | `F5` | Status-bar button; hold for 550 ms to send |
+| Load | `F7` | Status-bar button; hold for 550 ms to send |
 
-### マウス画面
+### Mouse screen
 
-| 操作 | 動作 |
+| Gesture | Action |
 | --- | --- |
-| 1本指ドラッグ | カーソル移動 |
-| 1本指タップ | 左クリック |
-| 1本指長押し | 左ボタン押下（ドラッグ可） |
-| 2本指タップ | 右クリック |
-| 2本指ドラッグ | スクロール |
-| 下部左半分を押す | 左クリック（押しっぱなしでドラッグ可） |
-| 下部右半分を押す | 右クリック（押しっぱなしでドラッグ可） |
+| 1-finger drag | Move cursor |
+| 1-finger tap | Left click |
+| 1-finger long press | Hold left button (dragging supported) |
+| 2-finger tap | Right click |
+| 2-finger drag | Scroll |
+| Bottom-left half | Left click (hold to drag) |
+| Bottom-right half | Right click (hold to drag) |
 
-## キー割り当て
+## Key assignments
 
-「設定」画面では、以下の5アクションに最大3つまで送信内容を設定できます。
+In the Settings screen, up to three inputs can be assigned to each of these five actions:
 
-- セーブ
-- ロード
-- オート
-- バックログ
-- 送り
+- Save
+- Load
+- Auto
+- Backlog
+- Forward
 
-各スロットはプルダウンで種類を選択します。
+Each slot uses a dropdown to choose its type:
 
-| 種類 | 内容 |
+| Type | Contents |
 | --- | --- |
-| なし | 何も送信しない |
-| アルファベット・数字 | `A`〜`Z`、`0`〜`9` の1文字（小文字は大文字として扱う） |
-| システムキー | Enter、Space、Esc、Tab、Backspace、Delete、F1〜F12、矢印キー、Ctrl、Shift、Alt、マウスクリック、ホイール上／下など |
+| None | Sends nothing |
+| Letters / Numbers | One character, `A`–`Z` or `0`–`9` (lowercase is treated as uppercase) |
+| System key | Enter, Space, Esc, Tab, Backspace, Delete, F1–F12, arrow keys, Ctrl, Shift, Alt, mouse clicks, wheel up/down, etc. |
 
-Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕様に沿って以下の順序で送信します。
+When modifiers such as Ctrl / Shift / Alt are included, events are sent in protocol order:
 
 ```text
-修飾キー down → 通常キー down/up → 修飾キー up
+modifier down → normal key down/up → modifier up
 ```
 
-## プリセットと JSON 入出力
+## Presets and JSON export/import
 
-キー割り当ては名前付きプリセットとして保存できます。
+Key assignments can be saved as named presets.
 
-- 設定を変更すると、選択中のプリセットへ自動保存されます
-- 「新規」は現在の割り当てを複製して作成します
-- 名前変更、削除、切替も可能です（プリセットは最低1つ必要です）
-- ステータスバー下段の「プリセット: 現在名」からその場で切り替えられます
+- Changes are saved automatically to the selected preset
+- New duplicates the current assignments
+- Presets can be renamed, deleted, and switched (at least one preset is required)
+- Switch presets from the row below the status bar ("Presets: <current name>")
 
-エクスポートでは、クリップボードへコピーするか、保存先を選んで JSON ファイルとして保存できます。エクスポートされる JSON には、選択中プリセットを含むプリセット全体が含まれます。
+Export can copy the JSON to the clipboard or save it to a file at a location you choose. The exported JSON contains all presets, including the selected one.
 
 ```json
 {
   "app": "WingRDPad-VN",
   "version": 2,
-  "activePreset": "既定",
+  "activePreset": "Default",
   "presets": {
-    "既定": {
+    "Default": {
       "forward": { "entries": [{ "text": "E" }] },
       "backlog": { "entries": [{ "sc": 0, "ext": false, "mouse": "wheel_up" }] },
       "auto": { "entries": [{ "text": "A" }] },
@@ -100,59 +103,59 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 }
 ```
 
-インポート時は、上記形式のプリセット全体を読み込むほか、旧形式である「アクション割り当てのみのフラットな JSON」も読み込めます。既知のアクションが含まれていない JSON は不正として扱われます。
+Import accepts the preset format above as well as the older flat assignment-only JSON format. JSON containing no known actions is rejected as invalid.
 
-エントリの形式は以下のとおりです。
+Entry formats:
 
-| 種類 | 例 |
+| Type | Example |
 | --- | --- |
-| 英数字 | `{ "text": "E" }` |
-| システムキー | `{ "sc": 63, "ext": false, "mouse": "none" }` |
-| マウス操作 | `{ "sc": 0, "ext": false, "mouse": "wheel_up" }` |
+| Letter / number | `{ "text": "E" }` |
+| System key | `{ "sc": 63, "ext": false, "mouse": "none" }` |
+| Mouse action | `{ "sc": 0, "ext": false, "mouse": "wheel_up" }` |
 
-## インストールと使い方
+## Installation and usage
 
-1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.0) から `WingRDPad-VN.apk` をダウンロードします
-2. Android 端末にインストールします
-3. WingRDP Display を起動し、RDP セッションを接続します
-4. WingRDPad VN を起動します
+1. Download `WingRDPad-VN.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.0)
+2. Install it on your Android device
+3. Start WingRDP Display and connect an RDP session
+4. Start WingRDPad VN
 
-アプリ起動後、自動で `127.0.0.1:3390` へ接続します。接続できるとステータスバーのドットが緑になります。赤い場合は WingRDP Display 側のサーバーが起動していない、または切断されている可能性があり、自動で再接続を試みます。
+On launch, the app connects to `127.0.0.1:3390` automatically. The status dot turns green when connected. If it is red, the WingRDP Display server may not be running or may have disconnected; the app retries automatically.
 
-## ビルド
+## Build
 
-### 前提
+### Requirements
 
 - JDK 17
-- Android SDK 34（`compileSdk` / `targetSdk` は 34、`minSdk` は 28）
+- Android SDK 34 (`compileSdk` / `targetSdk` 34, `minSdk` 28)
 
-Android SDK が自動検出できない環境では、`local.properties` に `sdk.dir` を設定するか、`ANDROID_HOME` を設定してください。
+If the Android SDK is not detected automatically, set `sdk.dir` in `local.properties` or set `ANDROID_HOME`.
 
-### リリースビルド
+### Release build
 
-Windows（PowerShell）の場合:
+On Windows (PowerShell):
 
 ```powershell
 .\gradlew.bat assembleRelease
 ```
 
-生成される APK:
+Generated APK:
 
 ```text
 build\outputs\apk\release\WingRDPad-VN.apk
 ```
 
-配布用ビルドは、WingRDP と同じ正規の release 署名鍵で署名されます。署名情報は `local.properties` の `WINGRDP_RELEASE_STORE_FILE`、`WINGRDP_RELEASE_STORE_PASSWORD`、`WINGRDP_RELEASE_KEY_ALIAS`、`WINGRDP_RELEASE_KEY_PASSWORD` から読み込まれます（`local.properties` は Git 管理対象外です）。署名情報が設定されていない環境では、誤って debug 署名で配布しないよう `assembleRelease` は失敗します。開発用の `assembleDebug` は従来どおり debug 署名です。
+Distribution builds are signed with the same official release signing key as WingRDP. Signing credentials are read from `WINGRDP_RELEASE_STORE_FILE`, `WINGRDP_RELEASE_STORE_PASSWORD`, `WINGRDP_RELEASE_KEY_ALIAS`, and `WINGRDP_RELEASE_KEY_PASSWORD` in `local.properties` (which is not tracked by Git). If signing is not configured, `assembleRelease` fails instead of silently producing a debug-signed APK. The development `assembleDebug` build remains debug-signed.
 
-## 接続プロトコル
+## Connection protocol
 
-WingRDP Display のローカル入力サーバーへ TCP 接続し、改行区切りの JSON を送信します。
+The app connects to the WingRDP Display local input server over TCP and sends newline-delimited JSON.
 
-接続先: `127.0.0.1:3390`
+Destination: `127.0.0.1:3390`
 
-主なイベント:
+Main events:
 
-| 種類 | 例 |
+| Type | Example |
 | --- | --- |
 | hello | `{"t":"hello","app":"wingrdpad-vn","v":1,"displayTouch":true}` |
 | key | `{"t":"key","sc":18,"down":true,"c":0,"s":0,"a":0,"w":0,"e":0}` |
@@ -160,32 +163,34 @@ WingRDP Display のローカル入力サーバーへ TCP 接続し、改行区�
 | tap | `{"t":"tap","btn":"left"}` |
 | btn | `{"t":"btn","btn":"right","down":true}` |
 | scroll | `{"t":"scroll","dx":0,"dy":120}` |
+| config (received) | `{"t":"config","v":1,"uiLanguage":"en","keyboardLayout":"","theme":"","cursorSpeed":1.0,"scrollSpeed":1.0,"naturalScroll":false}` |
 
-## ディレクトリ構成
+## Directory structure
 
 ```text
 src/main/java/com/kakuritu/wingrdpad/vn/
-├── MainActivity.kt        UI構築、モード切替、キー送信、プリセット管理
-├── SettingsScreen.kt      設定画面、スロットUI、JSON入出力の呼び出し
-├── MousePadView.kt        トラックパッドと下部クリックボタン
-├── HoldProgressButton.kt  550ms長押しボタン
-├── VnActionButton.kt      VN用アクションボタン
-├── BacklogButton.kt       バックログボタン（タップ／スワイプ）
-├── ConnectionDot.kt       接続状態ドット
-├── PadClient.kt           WingRDP DisplayへのTCP接続と自動再接続
-├── EventJson.kt           送信イベントJSONの生成
-├── KeyMapping.kt          キー割り当てモデルと既定値
-└── KeyCatalog.kt          選択可能なキー一覧
+├── MainActivity.kt        UI construction, mode switching, key sending, preset management
+├── SettingsScreen.kt      Settings screen, slot UI, JSON export/import entry points
+├── MousePadView.kt        Trackpad and bottom click buttons
+├── HoldProgressButton.kt  550 ms hold button
+├── VnActionButton.kt      VN action buttons
+├── BacklogButton.kt       Backlog button (tap / swipe)
+├── ConnectionDot.kt       Connection status dot
+├── LocaleHelper.kt        UI language received from WingRDP Display
+├── PadClient.kt           TCP connection to WingRDP Display and auto-reconnect
+├── EventJson.kt           Outgoing event JSON generation
+├── KeyMapping.kt          Key assignment model and defaults
+└── KeyCatalog.kt          Selectable key catalog
 ```
 
-## ライセンス
+## License
 
-WingRDPad VN は [Apache License 2.0](LICENSE) で公開されています。アプリ内では設定画面の「ライセンス」ボタンから、著作権表示とサードパーティライセンス（WingRDP）の表記を確認できます。
+WingRDPad VN is available under the [Apache License 2.0](LICENSE). In the app, open Settings and tap License to view the copyright notices and third-party license notices (WingRDP).
 
-本プロジェクトは、[WingRDP](https://github.com/KAKURITU-P/WingRDP) の Input 実装を基に、プロトコルやデザインとの互換性を保ちながらビジュアルノベル向けに最適化したものです。WingRDP自体も Apache License 2.0 でライセンスされています。ライセンス表記上、WingRDPはサードパーティコンポーネント／サードパーティライセンスとして扱い、`LICENSE` には WingRDPad VN と WingRDP（サードパーティコンポーネント）の両方の著作権表示を含めています。
+This project is optimized for visual novels while retaining protocol and design compatibility with the Input implementation in [WingRDP](https://github.com/KAKURITU-P/WingRDP). WingRDP itself is also licensed under the Apache License 2.0. For license-display purposes, WingRDP is treated as a third-party component / third-party license, and `LICENSE` contains copyright notices for both WingRDPad VN and WingRDP (third-party component).
 
-## 注意事項
+## Notes
 
-- 本アプリ単体では動作しません。WingRDP Display 側でローカル入力サーバーが起動している必要があります。
-- LG Wing のセカンドスクリーンでの利用を想定したレイアウトです。
-- 公開ビルドは WingRDP と同じ正規鍵で署名しています。以前の debug 署名版を入れている端末では、上書き更新できず一度アンインストールが必要です。
+- This app does not work standalone; the WingRDP Display local input server must be running.
+- The layout is designed for the LG Wing second screen.
+- Public builds are signed with the same official key as WingRDP. Devices with the earlier debug-signed build must uninstall it once before updating.
