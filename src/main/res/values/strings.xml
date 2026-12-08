@@ -20,7 +20,7 @@
     <!-- Settings -->
     <string name="settings_title">キー割り当て設定</string>
     <string name="settings_close">閉じる</string>
-    <string name="settings_hint">各スロットは「A-Z / 0-9 の1文字」または「システムキー」のどちらか一方です。空欄にすると「なし」になります。</string>
+    <string name="settings_hint">プルダウンで「アルファベット・数字」を選ぶと入力BOXが出ます。空欄は「なし」になります。</string>
     <string name="settings_export">エクスポート</string>
     <string name="settings_import">インポート</string>
     <string name="settings_reset">初期化</string>
@@ -35,7 +35,7 @@
     <!-- Key mapping -->
     <string name="slot_none">なし</string>
     <string name="slot_label">スロット%d</string>
-    <string name="key_type_text">文字入力</string>
+    <string name="key_type_text">アルファベット・数字</string>
     <string name="key_type_system">システムキー</string>
     <string name="hint_enter_key">A-Z, 0-9</string>
 

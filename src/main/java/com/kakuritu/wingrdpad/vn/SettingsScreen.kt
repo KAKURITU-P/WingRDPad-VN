@@ -13,6 +13,7 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -49,6 +50,7 @@ class SettingsScreen @JvmOverloads constructor(
         val spinner: Spinner,
     ) {
         var updating = false
+        var initialized = false
     }
 
     var listener: Listener? = null
@@ -56,6 +58,11 @@ class SettingsScreen @JvmOverloads constructor(
     private val actionMappings = mutableMapOf<KeyEntry.Action, ActionMapping>()
     private val slotViews = mutableMapOf<KeyEntry.Action, MutableList<SlotViews>>()
     private val systemOptions = KeyCatalog.systemOptions(context)
+    private val textModeIndex = 1
+    private val spinnerLabels: List<String> = listOf(
+        systemOptions.first().label,
+        context.getString(R.string.key_type_text),
+    ) + systemOptions.drop(1).map { it.label }
     private val density = resources.displayMetrics.density
 
     private val cardColor = ContextCompat.getColor(context, R.color.settings_card)
@@ -242,10 +249,14 @@ class SettingsScreen @JvmOverloads constructor(
         action: KeyEntry.Action,
         slotIndex: Int,
     ): SlotViews {
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(3), 0, dp(3))
+        }
+
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(3), 0, dp(3))
         }
 
         row.addView(TextView(context).apply {
@@ -254,6 +265,21 @@ class SettingsScreen @JvmOverloads constructor(
             setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(dp(34), LayoutParams.WRAP_CONTENT))
+
+        val spinner = Spinner(context, Spinner.MODE_DROPDOWN).apply {
+            adapter = ArrayAdapter(
+                context,
+                android.R.layout.simple_spinner_item,
+                spinnerLabels,
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            setSelection(0, false)
+        }
+        row.addView(spinner, LinearLayout.LayoutParams(
+            0, LayoutParams.WRAP_CONTENT, 1f
+        ))
+        container.addView(row)
 
         val editText = EditText(context).apply {
             isSingleLine = true
@@ -270,28 +296,19 @@ class SettingsScreen @JvmOverloads constructor(
             background = roundedDrawable(inputColor, dpF(6))
             setPadding(dp(6), dp(5), dp(6), dp(5))
             imeOptions = EditorInfo.IME_ACTION_DONE
+            visibility = View.GONE
         }
-        row.addView(editText, LinearLayout.LayoutParams(
-            0, LayoutParams.WRAP_CONTENT, 0.8f
-        ).apply { marginEnd = dp(6) })
+        container.addView(editText, LinearLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+        ).apply {
+            marginStart = dp(34)
+            topMargin = dp(4)
+        })
 
-        val spinner = Spinner(context, Spinner.MODE_DROPDOWN).apply {
-            adapter = ArrayAdapter(
-                context,
-                android.R.layout.simple_spinner_item,
-                systemOptions.map { it.label },
-            ).apply {
-                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            }
-            setSelection(0, false)
-        }
-        row.addView(spinner, LinearLayout.LayoutParams(
-            0, LayoutParams.WRAP_CONTENT, 1.4f
-        ))
-
-        parent.addView(row)
+        parent.addView(container)
 
         val slot = SlotViews(editText, spinner)
+
         editText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -299,7 +316,10 @@ class SettingsScreen @JvmOverloads constructor(
                 if (slot.updating) return
                 val raw = s?.toString().orEmpty()
                 if (raw.isEmpty()) {
-                    applyEntryFromSpinner(action, slotIndex, slot)
+                    // 文字BOXは開いたまま「なし」として保存する
+                    selectSpinner(slot, textModeIndex)
+                    setTextInputVisible(slot, true)
+                    applyEntry(action, slotIndex, KeyEntry())
                     return
                 }
                 val c = raw.first()
@@ -307,6 +327,7 @@ class SettingsScreen @JvmOverloads constructor(
                     slot.updating = true
                     editText.setText("")
                     slot.updating = false
+                    applyEntry(action, slotIndex, KeyEntry())
                     return
                 }
                 val upper = c.uppercaseChar()
@@ -316,9 +337,8 @@ class SettingsScreen @JvmOverloads constructor(
                     editText.setSelection(editText.text.length)
                     slot.updating = false
                 }
-                slot.updating = true
-                spinner.setSelection(0, false)
-                slot.updating = false
+                selectSpinner(slot, textModeIndex)
+                setTextInputVisible(slot, true)
                 applyEntry(action, slotIndex, KeyEntry(textKey = upper.toString()))
             }
         })
@@ -331,20 +351,31 @@ class SettingsScreen @JvmOverloads constructor(
                 id: Long,
             ) {
                 if (slot.updating) return
-                val current = actionMappings[action]?.entries?.getOrNull(slotIndex) ?: KeyEntry()
-                if (position <= 0) {
-                    if (editText.text.isNullOrEmpty()) {
+                // 初回レイアウト時の通知では、まだ populate 前なので何もしない
+                if (!slot.initialized) return
+                when {
+                    position == textModeIndex -> {
+                        setTextInputVisible(slot, true)
+                        val current = currentEntry(action, slotIndex)
+                        if (current.textKey == null) {
+                            // 文字入力待ち。BOXに何か入るまで「なし」
+                            clearEditText(slot)
+                            applyEntry(action, slotIndex, KeyEntry())
+                        }
+                    }
+                    position <= 0 -> {
+                        clearEditText(slot)
+                        setTextInputVisible(slot, false)
                         applyEntry(action, slotIndex, KeyEntry())
                     }
-                    return
+                    else -> {
+                        clearEditText(slot)
+                        setTextInputVisible(slot, false)
+                        val option = systemOptions.getOrNull(position - 1)
+                            ?: systemOptions.first()
+                        applyEntry(action, slotIndex, entryFromOption(option))
+                    }
                 }
-                val desired = entryFromOption(systemOptions[position])
-                if (current == desired) return
-
-                slot.updating = true
-                editText.setText("")
-                slot.updating = false
-                applyEntry(action, slotIndex, desired)
             }
 
             override fun onNothingSelected(parentView: AdapterView<*>?) {}
@@ -355,16 +386,38 @@ class SettingsScreen @JvmOverloads constructor(
 
     // ===== マッピング更新 =====
 
-    private fun applyEntryFromSpinner(
-        action: KeyEntry.Action,
-        slotIndex: Int,
+    private fun currentEntry(action: KeyEntry.Action, slotIndex: Int): KeyEntry =
+        actionMappings[action]?.entries?.getOrNull(slotIndex) ?: KeyEntry()
+
+    private fun clearEditText(slot: SlotViews) {
+        if (slot.editText.text.isNullOrEmpty()) return
+        val wasUpdating = slot.updating
+        slot.updating = true
+        slot.editText.setText("")
+        slot.updating = wasUpdating
+    }
+
+    private fun selectSpinner(slot: SlotViews, position: Int) {
+        if (slot.spinner.selectedItemPosition == position) return
+        val wasUpdating = slot.updating
+        slot.updating = true
+        slot.spinner.setSelection(position, false)
+        slot.updating = wasUpdating
+    }
+
+    private fun setTextInputVisible(
         slot: SlotViews,
+        visible: Boolean,
     ) {
-        val position = slot.spinner.selectedItemPosition
-        if (position > 0) {
-            applyEntry(action, slotIndex, entryFromOption(systemOptions[position]))
-        } else {
-            applyEntry(action, slotIndex, KeyEntry())
+        slot.editText.visibility = if (visible) View.VISIBLE else View.GONE
+        if (!visible) {
+            slot.editText.clearFocus()
+            val token = slot.editText.windowToken
+            if (token != null) {
+                val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE)
+                    as? InputMethodManager
+                imm?.hideSoftInputFromWindow(token, 0)
+            }
         }
     }
 
@@ -391,20 +444,23 @@ class SettingsScreen @JvmOverloads constructor(
         slot.updating = true
         try {
             if (entry.textKey != null) {
+                setTextInputVisible(slot, true)
                 slot.editText.setText(entry.textKey)
                 slot.editText.setSelection(slot.editText.text.length)
-                slot.spinner.setSelection(0, false)
+                slot.spinner.setSelection(textModeIndex, false)
             } else {
                 slot.editText.setText("")
+                setTextInputVisible(slot, false)
                 val index = systemOptions.indexOfFirst {
                     it.scanCode == entry.systemKeyCode &&
                         it.isExtended == entry.isExtended &&
                         it.mouseAction == entry.mouseAction
                 }
-                slot.spinner.setSelection(if (index >= 0) index else 0, false)
+                slot.spinner.setSelection(if (index > 0) index + 1 else 0, false)
             }
         } finally {
             slot.updating = false
+            slot.initialized = true
         }
     }
 
