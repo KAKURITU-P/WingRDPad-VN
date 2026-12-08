@@ -187,6 +187,12 @@ src/main/java/com/kakuritu/wingrdpad/vn/
 └── KeyCatalog.kt          選択可能なキー一覧
 ```
 
+## 姉妹プロジェクト
+
+WingRDPad VN（Vol.1）は、親プロジェクトである [WingRDP](https://github.com/KAKURITU-P/WingRDP) の子プロジェクトです。WingRDPはDisplayアプリと公式Inputアプリを一緒にリリースし、入力プロトコル／`config` を定義します。本アプリはそれにTCPで接続するビジュアルノベル専用カスタムInputです。
+
+姉妹プロジェクトには、自由に配置をカスタマイズできる汎用パッド [WingRDPad FX](https://github.com/KAKURITU-P/WingRDPad-FX)（Vol.2 / FLX UI）があります。どちらのカスタムInputもWingRDP本体のリリースとは独立して開発・リリースされますが、配布ビルドの署名鍵はWingRDPと同じ正規鍵を共用しています。
+
 ## ライセンス
 
 WingRDPad VN は [Apache License 2.0](LICENSE) で公開されています。アプリ内では設定画面の「ライセンス」ボタンから、著作権表示とサードパーティライセンス（WingRDP）の表記を確認できます。

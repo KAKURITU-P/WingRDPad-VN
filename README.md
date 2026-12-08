@@ -187,6 +187,12 @@ src/main/java/com/kakuritu/wingrdpad/vn/
 └── KeyCatalog.kt          Selectable key catalog
 ```
 
+## Related projects
+
+WingRDPad VN (Vol.1) is a child project of [WingRDP](https://github.com/KAKURITU-P/WingRDP), the parent project. WingRDP ships the Display app and the official Input app together and defines the input protocol/`config`; this app is a visual-novel-specialized custom Input client that connects over TCP.
+
+Its sister project is [WingRDPad FX](https://github.com/KAKURITU-P/WingRDPad-FX) (Vol.2 / FLX UI), a freely arrangeable generic pad. Both custom Inputs are developed and released independently of WingRDP releases, while sharing the same official release signing key for distribution builds.
+
 ## License
 
 WingRDPad VN is available under the [Apache License 2.0](LICENSE). In the app, open Settings and tap License to view the copyright notices and third-party license notices (WingRDP).
