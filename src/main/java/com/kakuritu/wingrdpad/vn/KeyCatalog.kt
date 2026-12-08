@@ -53,6 +53,10 @@ object KeyCatalog {
         Definition(0x50, isExtended = true), // 下矢印
         Definition(0x4B, isExtended = true), // 左矢印
         Definition(0x4D, isExtended = true), // 右矢印
+        Definition(0x49, isExtended = true), // PageUp
+        Definition(0x51, isExtended = true), // PageDown
+        Definition(0x47, isExtended = true), // Home
+        Definition(0x4F, isExtended = true), // End
         Definition(mouseAction = KeyEntry.MouseAction.LEFT_CLICK),
         Definition(mouseAction = KeyEntry.MouseAction.RIGHT_CLICK),
         Definition(mouseAction = KeyEntry.MouseAction.WHEEL_UP),

@@ -92,6 +92,10 @@
         <item>下矢印</item>
         <item>左矢印</item>
         <item>右矢印</item>
+        <item>PageUp</item>
+        <item>PageDown</item>
+        <item>Home</item>
+        <item>End</item>
         <item>左クリック</item>
         <item>右クリック</item>
         <item>ホイール上</item>

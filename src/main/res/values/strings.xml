@@ -92,6 +92,10 @@
         <item>Down arrow</item>
         <item>Left arrow</item>
         <item>Right arrow</item>
+        <item>PageUp</item>
+        <item>PageDown</item>
+        <item>Home</item>
+        <item>End</item>
         <item>Left click</item>
         <item>Right click</item>
         <item>Wheel up</item>

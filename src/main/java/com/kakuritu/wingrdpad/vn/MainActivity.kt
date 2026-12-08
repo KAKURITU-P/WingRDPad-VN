@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
@@ -54,6 +55,7 @@ class MainActivity : Activity() {
         const val PREFS_KEY = "key_mappings"
         private const val PREFS_KEY_PRESETS = "key_presets"
         private const val PREFS_KEY_ACTIVE_PRESET = "active_preset"
+        private const val PREFS_KEY_BUILTIN_SEEDED = "builtin_presets_seeded_v1"
         private const val DEFAULT_PRESET_NAME = "既定"
         private const val PREFS_NAME = "settings"
         private const val TAG = "WingRDPad-VN/MainActivity"
@@ -333,6 +335,7 @@ class MainActivity : Activity() {
             accentColor = color(R.color.accent_backlog)
             onTrigger = { sendKeySequence(KeyEntry.Action.BACKLOG) }
             onScroll = { dy -> padClient.send(EventJson.scroll(0, dy)) }
+            onFlick = { up -> sendBacklogPageKey(up) }
         }
 
         // ESC とオートは縦幅を半分にし、バックログを残りの領域に広げる
@@ -406,6 +409,10 @@ class MainActivity : Activity() {
         btnBacklog.mappingText = KeyCatalog.mappingSummary(
             this, actionMappings[KeyEntry.Action.BACKLOG]
         )
+        btnBacklog.flickMode = actionMappings[KeyEntry.Action.BACKLOG]
+            ?.entries
+            ?.any { it.isExtended && (it.systemKeyCode == 0x49 || it.systemKeyCode == 0x51) }
+            ?: false
         btnForward.mappingText = KeyCatalog.mappingSummary(
             this, actionMappings[KeyEntry.Action.FORWARD]
         )
@@ -435,9 +442,22 @@ class MainActivity : Activity() {
      * 修飾キー down → 通常キー down/up → 修飾キー up の順で送る。
      * 通常キーには修飾フラグを付けず、明示的な down/up で保持する。
      */
+    /** バックログ内移動用の PageUp（上フリック）／PageDown（下フリック）を1回送る。 */
+    private fun sendBacklogPageKey(up: Boolean) {
+        val sc = if (up) 0x49 else 0x51 // PageUp / PageDown (E0 extended)
+        padClient.send(EventJson.key(sc = sc, down = true, ext = true))
+        padClient.send(EventJson.key(sc = sc, down = false, ext = true))
+    }
+
     private fun sendKeySequence(action: KeyEntry.Action) {
         val mapping = actionMappings[action] ?: return
-        val entries = mapping.entries.filterNot { it.isNone }
+        // PageUp / PageDown はバックログ内移動（フリック用）として扱い、タップ送信には含めない
+        val entries = mapping.entries
+            .filterNot { it.isNone }
+            .filterNot { entry ->
+                action == KeyEntry.Action.BACKLOG && entry.isExtended &&
+                    (entry.systemKeyCode == 0x49 || entry.systemKeyCode == 0x51)
+            }
         if (entries.isEmpty()) return
 
         val modifiers = entries.filter { it.isModifier }
@@ -603,6 +623,7 @@ class MainActivity : Activity() {
         if (presets.isEmpty()) {
             presets[localizedDefault] = actionMappings.toMap()
         }
+        seedBuiltinPresets(prefs)
         val savedActiveRaw = prefs.getString(PREFS_KEY_ACTIVE_PRESET, null)
         val savedActive =
             if (savedActiveRaw != null && savedActiveRaw == renamedFrom) {
@@ -622,6 +643,61 @@ class MainActivity : Activity() {
         persistPresets()
         saveMappings()
         Log.d(TAG, "Loaded ${presets.size} preset(s); active=$activePreset")
+    }
+
+    /** 作品別ビルトインプリセットを初回だけ登録する（削除済みの場合は再追加しない）。 */
+    private fun seedBuiltinPresets(prefs: SharedPreferences) {
+        if (prefs.getBoolean(PREFS_KEY_BUILTIN_SEEDED, false)) return
+        for ((name, mappings) in builtinPresets()) {
+            if (!presets.containsKey(name)) presets[name] = mappings
+        }
+        prefs.edit().putBoolean(PREFS_KEY_BUILTIN_SEEDED, true).apply()
+    }
+
+    private fun builtinPresets(): Map<String, Map<KeyEntry.Action, ActionMapping>> {
+        fun text(value: String) = KeyEntry(textKey = value)
+        fun system(sc: Int, ext: Boolean = false) =
+            KeyEntry(systemKeyCode = sc, isExtended = ext)
+        fun mouse(action: KeyEntry.MouseAction) = KeyEntry(mouseAction = action)
+        fun mapping(vararg entries: KeyEntry) = ActionMapping(entries.toList())
+
+        val enter = system(0x1C)
+        val space = system(0x39)
+        val pageUp = system(0x49, ext = true)
+        val f1 = system(0x3B)
+        val f2 = system(0x3C)
+        val f3 = system(0x3D)
+        val f4 = system(0x41)
+        val f5 = system(0x3F)
+        val f6 = system(0x40)
+        val leftClick = mouse(KeyEntry.MouseAction.LEFT_CLICK)
+        val rightClick = mouse(KeyEntry.MouseAction.RIGHT_CLICK)
+        val wheelUp = mouse(KeyEntry.MouseAction.WHEEL_UP)
+        val wheelDown = mouse(KeyEntry.MouseAction.WHEEL_DOWN)
+
+        return linkedMapOf(
+            "サノバウィッチ" to mapOf(
+                KeyEntry.Action.SAVE to mapping(text("S"), f2),
+                KeyEntry.Action.LOAD to mapping(text("L"), f3),
+                KeyEntry.Action.AUTO to mapping(text("A"), f6),
+                KeyEntry.Action.BACKLOG to mapping(text("R"), f5, pageUp),
+                KeyEntry.Action.FORWARD to mapping(enter, space),
+            ),
+            "天神乱漫" to mapOf(
+                KeyEntry.Action.SAVE to mapping(text("S"), f2),
+                KeyEntry.Action.LOAD to mapping(text("L"), f3),
+                KeyEntry.Action.AUTO to mapping(text("A"), f6),
+                KeyEntry.Action.BACKLOG to mapping(text("R"), f5, pageUp),
+                KeyEntry.Action.FORWARD to mapping(leftClick),
+            ),
+            "ティンクル☆くるせいだーす" to mapOf(
+                KeyEntry.Action.SAVE to mapping(f1, rightClick),
+                KeyEntry.Action.LOAD to mapping(f4),
+                KeyEntry.Action.AUTO to mapping(),
+                KeyEntry.Action.BACKLOG to mapping(wheelUp),
+                KeyEntry.Action.FORWARD to mapping(leftClick, wheelDown),
+            ),
+        )
     }
 
     /** プリセット一覧と選択中プリセット名を永続化する。 */

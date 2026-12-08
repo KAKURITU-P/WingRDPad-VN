@@ -67,7 +67,7 @@ Each slot uses a dropdown to choose its type:
 | --- | --- |
 | None | Sends nothing |
 | Letters / Numbers | One character, `A`–`Z` or `0`–`9` (lowercase is treated as uppercase) |
-| System key | Enter, Space, Esc, Tab, Backspace, Delete, F1–F12, arrow keys, Ctrl, Shift, Alt, mouse clicks, wheel up/down, etc. |
+| System key | Enter, Space, Esc, Tab, Backspace, Delete, F1–F12, arrow keys, PageUp, PageDown, Home, End, Ctrl, Shift, Alt, mouse clicks, wheel up/down, etc. |
 
 When modifiers such as Ctrl / Shift / Alt are included, events are sent in protocol order:
 
@@ -83,6 +83,7 @@ Key assignments can be saved as named presets.
 - New duplicates the current assignments
 - Presets can be renamed, deleted, and switched (at least one preset is required)
 - Switch presets from the row below the status bar ("Presets: <current name>")
+- Built-in presets for サノバウィッチ, 天神乱漫, and ティンクル☆くるせいだーす are included
 
 Export can copy the JSON to the clipboard or save it to a file at a location you choose. The exported JSON contains all presets, including the selected one.
 
@@ -115,7 +116,7 @@ Entry formats:
 
 ## Installation and usage
 
-1. Download `WingRDPad-VN.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.0)
+1. Download `WingRDPad-VN.apk` from [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.1)
 2. Install it on your Android device
 3. Start WingRDP Display and connect an RDP session
 4. Start WingRDPad VN

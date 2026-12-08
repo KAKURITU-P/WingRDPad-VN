@@ -67,7 +67,7 @@ WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）へ接続
 | --- | --- |
 | なし | 何も送信しない |
 | アルファベット・数字 | `A`〜`Z`、`0`〜`9` の1文字（小文字は大文字として扱う） |
-| システムキー | Enter、Space、Esc、Tab、Backspace、Delete、F1〜F12、矢印キー、Ctrl、Shift、Alt、マウスクリック、ホイール上／下など |
+| システムキー | Enter、Space、Esc、Tab、Backspace、Delete、F1〜F12、矢印キー、PageUp、PageDown、Home、End、Ctrl、Shift、Alt、マウスクリック、ホイール上／下など |
 
 Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕様に沿って以下の順序で送信します。
 
@@ -83,6 +83,7 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 - 「新規」は現在の割り当てを複製して作成します
 - 名前変更、削除、切替も可能です（プリセットは最低1つ必要です）
 - ステータスバー下段の「プリセット: 現在名」からその場で切り替えられます
+- ビルトインプリセットとして「サノバウィッチ」「天神乱漫」「ティンクル☆くるせいだーす」を収録しています
 
 エクスポートでは、クリップボードへコピーするか、保存先を選んで JSON ファイルとして保存できます。エクスポートされる JSON には、選択中プリセットを含むプリセット全体が含まれます。
 
@@ -115,7 +116,7 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 
 ## インストールと使い方
 
-1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.0) から `WingRDPad-VN.apk` をダウンロードします
+1. [Releases](https://github.com/KAKURITU-P/WingRDPad-VN/releases/tag/V1.0.1) から `WingRDPad-VN.apk` をダウンロードします
 2. Android 端末にインストールします
 3. WingRDP Display を起動し、RDP セッションを接続します
 4. WingRDPad VN を起動します

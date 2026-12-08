@@ -52,11 +52,22 @@ class BacklogButton @JvmOverloads constructor(
     /** 1 ノッチ分のホイール量（±120）を送る。 */
     var onScroll: ((Int) -> Unit)? = null
 
+    /**
+     * フリック用コールバック（true=上方向）。
+     * 有効な場合はスワイプ移動に追従せず、離したときに1回だけ呼ばれる。
+     */
+    var onFlick: ((Boolean) -> Unit)? = null
+
+    /** true のとき、スワイプは連続ホイールではなくフリック1回として扱う。 */
+    var flickMode: Boolean = false
+
     private val density = resources.displayMetrics.density
     private val cornerRadius = 4f * density
     private val strokeWidth = 1.5f * density
     private val accentBarWidth = 5f * density
     private val wheelStepPx = 34f * density
+    private val flickThresholdPx = 36f * density
+    private val flickMaxTimeMs = 1000L
     private val tapSlop = 18f * density
     private val tapMaxTimeMs = 500L
 
@@ -176,7 +187,7 @@ class BacklogButton @JvmOverloads constructor(
                 if (!moved && abs(event.y - downY) > tapSlop) {
                     moved = true
                 }
-                if (moved) {
+                if (moved && !flickMode) {
                     accumulated += dy
                     while (abs(accumulated) >= wheelStepPx) {
                         val scrollUp = accumulated < 0f
@@ -191,7 +202,13 @@ class BacklogButton @JvmOverloads constructor(
                 val elapsed = event.eventTime - downTime
                 pressed = false
                 invalidate()
-                if (wasPressed && !moved && elapsed <= tapMaxTimeMs) {
+                if (wasPressed && flickMode && moved && elapsed <= flickMaxTimeMs) {
+                    val totalDy = event.y - downY
+                    if (abs(totalDy) >= flickThresholdPx) {
+                        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        onFlick?.invoke(totalDy < 0f)
+                    }
+                } else if (wasPressed && !moved && elapsed <= tapMaxTimeMs) {
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                     onTrigger?.invoke()
                 }
