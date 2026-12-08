@@ -32,12 +32,12 @@ The status bar contains Settings, Save, Load, and Mouse buttons. The preset swit
 
 | Button | Default assignment | Notes |
 | --- | --- | --- |
-| Forward | `E` | Large button on the right |
+| Forward | `Enter` | Large button on the right (distribution default preset) |
 | ESC | `Esc` (fixed) | Not configurable in key assignments |
 | Auto | `A` |  |
-| Backlog | Wheel up | Tap to send once; swipe up/down to send repeatedly |
-| Save | `F5` | Status-bar button; hold for 550 ms to send |
-| Load | `F7` | Status-bar button; hold for 550 ms to send |
+| Backlog | `R` | Tap to open; vertical flicks send `PageUp`/`PageDown` once per flick with this preset |
+| Save | `S` | Status-bar button; hold for 550 ms to send |
+| Load | `L` | Status-bar button; hold for 550 ms to send |
 
 ### Mouse screen
 
@@ -84,6 +84,7 @@ Key assignments can be saved as named presets.
 - Presets can be renamed, deleted, and switched (at least one preset is required)
 - Switch presets from the row below the status bar ("Presets: <current name>")
 - Built-in presets for サノバウィッチ, 天神乱漫, and ティンクル☆くるせいだーす are included
+- The shipped Default preset contains the サノバウィッチ assignments (its name remains Default/既定)
 
 Export can copy the JSON to the clipboard or save it to a file at a location you choose. The exported JSON contains all presets, including the selected one.
 
@@ -94,11 +95,11 @@ Export can copy the JSON to the clipboard or save it to a file at a location you
   "activePreset": "Default",
   "presets": {
     "Default": {
-      "forward": { "entries": [{ "text": "E" }] },
-      "backlog": { "entries": [{ "sc": 0, "ext": false, "mouse": "wheel_up" }] },
+      "forward": { "entries": [{ "sc": 28, "ext": false, "mouse": "none" }] },
+      "backlog": { "entries": [{ "text": "R" }] },
       "auto": { "entries": [{ "text": "A" }] },
-      "save": { "entries": [{ "sc": 63, "ext": false, "mouse": "none" }] },
-      "load": { "entries": [{ "sc": 65, "ext": false, "mouse": "none" }] }
+      "save": { "entries": [{ "text": "S" }] },
+      "load": { "entries": [{ "text": "L" }] }
     }
   }
 }
@@ -164,7 +165,9 @@ Main events:
 | tap | `{"t":"tap","btn":"left"}` |
 | btn | `{"t":"btn","btn":"right","down":true}` |
 | scroll | `{"t":"scroll","dx":0,"dy":120}` |
-| config (received) | `{"t":"config","v":1,"uiLanguage":"en","keyboardLayout":"","theme":"","cursorSpeed":1.0,"scrollSpeed":1.0,"naturalScroll":false}` |
+| config (received) | `{"t":"config","v":1,"uiLanguage":"en","keyboardLayout":"","theme":"","cursorSpeed":1.0,"scrollSpeed":1.0,"naturalScroll":false,"scrollInertia":false}` |
+
+The app applies cursor/scroll speed and natural scroll from `config`; `scrollInertia` is currently ignored by the VN trackpad.
 
 ## Directory structure
 
@@ -195,3 +198,4 @@ This project is optimized for visual novels while retaining protocol and design 
 - This app does not work standalone; the WingRDP Display local input server must be running.
 - The layout is designed for the LG Wing second screen.
 - Public builds are signed with the same official key as WingRDP. Devices with the earlier debug-signed build must uninstall it once before updating.
+- The side accent bars on the operation buttons were removed.

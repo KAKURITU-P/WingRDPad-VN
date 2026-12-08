@@ -32,12 +32,12 @@ WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）へ接続
 
 | ボタン | 既定の割り当て | 備考 |
 | --- | --- | --- |
-| 送り | `E` | 右側の大きなボタン |
+| 送り | `Enter` | 右側の大きなボタン（配布時の既定プリセット） |
 | ESC | `Esc` 固定 | キー割り当て設定の対象外 |
 | オート | `A` |  |
-| バックログ | ホイール上 | タップで1回送信、上下スワイプで連続送信 |
-| セーブ | `F5` | ステータスバーのボタン。550ms長押しで送信 |
-| ロード | `F7` | ステータスバーのボタン。550ms長押しで送信 |
+| バックログ | `R` | タップで開く。上下フリックで `PageUp` / `PageDown` を1回ずつ送信（このプリセット時） |
+| セーブ | `S` | ステータスバーのボタン。550ms長押しで送信 |
+| ロード | `L` | ステータスバーのボタン。550ms長押しで送信 |
 
 ### マウス画面
 
@@ -84,6 +84,7 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
 - 名前変更、削除、切替も可能です（プリセットは最低1つ必要です）
 - ステータスバー下段の「プリセット: 現在名」からその場で切り替えられます
 - ビルトインプリセットとして「サノバウィッチ」「天神乱漫」「ティンクル☆くるせいだーす」を収録しています
+- 配布時の既定プリセットはサノバウィッチの割り当てです（名前は既定/Defaultのまま）
 
 エクスポートでは、クリップボードへコピーするか、保存先を選んで JSON ファイルとして保存できます。エクスポートされる JSON には、選択中プリセットを含むプリセット全体が含まれます。
 
@@ -94,11 +95,11 @@ Ctrl / Shift / Alt などの修飾キーを含む場合は、プロトコル仕�
   "activePreset": "既定",
   "presets": {
     "既定": {
-      "forward": { "entries": [{ "text": "E" }] },
-      "backlog": { "entries": [{ "sc": 0, "ext": false, "mouse": "wheel_up" }] },
+      "forward": { "entries": [{ "sc": 28, "ext": false, "mouse": "none" }] },
+      "backlog": { "entries": [{ "text": "R" }] },
       "auto": { "entries": [{ "text": "A" }] },
-      "save": { "entries": [{ "sc": 63, "ext": false, "mouse": "none" }] },
-      "load": { "entries": [{ "sc": 65, "ext": false, "mouse": "none" }] }
+      "save": { "entries": [{ "text": "S" }] },
+      "load": { "entries": [{ "text": "L" }] }
     }
   }
 }
@@ -164,7 +165,9 @@ WingRDP Display のローカル入力サーバーへ TCP 接続し、改行区�
 | tap | `{"t":"tap","btn":"left"}` |
 | btn | `{"t":"btn","btn":"right","down":true}` |
 | scroll | `{"t":"scroll","dx":0,"dy":120}` |
-| config（受信） | `{"t":"config","v":1,"uiLanguage":"ja","keyboardLayout":"","theme":"","cursorSpeed":1.0,"scrollSpeed":1.0,"naturalScroll":false}` |
+| config（受信） | `{"t":"config","v":1,"uiLanguage":"ja","keyboardLayout":"","theme":"","cursorSpeed":1.0,"scrollSpeed":1.0,"naturalScroll":false,"scrollInertia":false}` |
+
+カーソル／スクロール速度と自然スクロールは `config` から適用します。`scrollInertia` は現在のVNトラックパッドでは未使用です。
 
 ## ディレクトリ構成
 
@@ -195,3 +198,4 @@ WingRDPad VN は [Apache License 2.0](LICENSE) で公開されています。ア
 - 本アプリ単体では動作しません。WingRDP Display 側でローカル入力サーバーが起動している必要があります。
 - LG Wing のセカンドスクリーンでの利用を想定したレイアウトです。
 - 公開ビルドは WingRDP と同じ正規鍵で署名しています。以前の debug 署名版を入れている端末では、上書き更新できず一度アンインストールが必要です。
+- 操作ボタンの横アクセントバーは削除しました。
