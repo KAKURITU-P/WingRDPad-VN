@@ -1,8 +1,11 @@
 # WingRDPad VN
 
-[???](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
+[日本語](README.ja.md) | [Portal](https://kakuritu-p.github.io/W2IN-Family/)
 
-WingRDPad VN is a WingRDP custom Input app specialized for visual novel (VN) controls on the LG Wing second screen.
+A WingRDP custom Input app built for visual novel controls on the LG Wing second screen. It gives you VN-friendly buttons (forward, auto, backlog, save/load, ESC) and a mouse screen without building a layout yourself.
+
+- **Good for**: LG Wing + WingRDP users who want a ready-made visual-novel control pad.
+- **What you get**: VN control screen, mouse screen, key reassignment presets, and JSON export/import.
 
 ## Get started
 
