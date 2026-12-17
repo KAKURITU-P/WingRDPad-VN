@@ -20,7 +20,7 @@ Install the APK on your LG Wing and select/start it as the custom Input app from
 
 WingRDPad VN connects to WingRDP Display's local input server (`127.0.0.1:3390`) and sends key/mouse events as newline-delimited JSON. It provides a VN-focused layout (forward/auto/backlog/save/load/ESC) and a mouse screen.
 
-![WingRDPad VN preview](docs/images/native-preview.webp)
+<img src="docs/images/native-preview.webp" alt="WingRDPad VN preview" width="320">
 
 *VN-oriented control panel on the LG Wing second screen.*
 
