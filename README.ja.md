@@ -20,6 +20,10 @@ APK を LG Wing にインストールし、WingRDP Display の設定からカス
 
 WingRDPad VN は WingRDP Display のローカル入力サーバー（`127.0.0.1:3390`）に接続し、改行区切り JSON でキー/マウスイベントを送信します。VN 向けの操作（進む/オート/バックログ/セーブ/ロード/ESC）とマウス画面を提供します。
 
+![WingRDPad VN のプレビュー](docs/images/native-preview.webp)
+
+*LG Wing セカンド画面向けの VN 専用操作パネル。*
+
 ## 主な機能
 
 - **VN操作画面**: 「送り」を大きく配置し、左側に「ESC」「オート」「バックログ」を配置
